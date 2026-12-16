@@ -32,13 +32,24 @@ button{cursor:pointer}
 <style>
 header{background:var(--blue);color:#fff}
 header .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
-header h1{font-size:28px;flex:1}
+header h1{font-size:28px;display:flex;align-items:center;gap:8px}
+.brand{flex:1;display:flex;flex-direction:column;line-height:1.1}
+.beta{font-family:Inter,sans-serif;font-size:11px;font-weight:700;letter-spacing:.02em;background:#F97316;color:#fff;border-radius:999px;padding:3px 8px}
+.byline{color:#fff;opacity:.85;font-size:13px;text-decoration:none;margin-top:2px}.byline:hover{opacity:1;text-decoration:underline}
+.betabar{display:flex;gap:10px;align-items:flex-start;background:light-dark(#FFF7ED,#3A2412);border:1px solid light-dark(#FED7AA,#7C2D12);color:light-dark(#7C2D12,#FED7AA);border-radius:14px;padding:10px 12px;font-size:14px;margin-top:12px}
+.betabar a{color:inherit;font-weight:600}
+.betabar button{margin-left:auto;background:transparent;border:0;color:inherit;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer;flex:none}
+.vstf{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:16px;text-decoration:none;color:inherit}
+.vstf:hover{border-color:var(--blue)}
+.vstf b{font-family:'Space Grotesk',sans-serif;font-size:17px;display:block}
+.vstf .go{margin-left:auto;color:var(--blue);font-weight:600;white-space:nowrap}
 .iconbtn{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:12px;min-width:44px;height:44px;display:grid;place-items:center}
 </style>
 <header>
   <div class="wrap">
     <svg width="40" height="40" viewBox="0 0 112 112" aria-hidden="true"><rect width="112" height="112" rx="26" fill="#fff" fill-opacity=".14"/><path d="M56 96C56 96 28 66 28 46A28 28 0 0 1 84 46C84 66 56 96 56 96Z" fill="#fff"/><path d="M62.5 34.7A13 13 0 1 1 49.5 34.7" fill="none" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/><path d="M46.8 42L52.1 33.2L41.8 33.4" fill="none" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62.5" cy="34.7" r="5" fill="#F97316"/></svg>
-    <h1>Rondje</h1>
+    <div class="brand"><h1>Rondje <span class="beta" title="Deze app is nog in ontwikkeling">bèta</span></h1>
+      <a class="byline" href="https://vanstarttotfinish.nl" target="_blank" rel="noopener">van Van Start tot Finish</a></div>
     <a class="iconbtn" href="over.html" style="text-decoration:none;padding:0 14px;font-weight:600;font-size:15px">Over</a>
     <button class="iconbtn" id="btnSettings" aria-label="Instellingen">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -83,6 +94,11 @@ textarea{resize:vertical;min-height:64px}
 .prefetch{margin:0;font-size:13px;min-height:1em}
 </style>
 <main class="wrap">
+  <div class="betabar" id="betaBar" role="note">
+    <svg class="bi" viewBox="0 0 24 24" aria-hidden="true" style="margin-top:2px"><path d="M10 2h4M12 2v6l6 11a2 2 0 0 1-2 3H8a2 2 0 0 1-2-3l6-11"/><path d="M8 15h8"/></svg>
+    <div><b>Rondje is een bèta.</b> De app is nieuw en wordt nog volop verbeterd: routes, stoplichten en adviezen kunnen soms niet kloppen. Controleer je route altijd zelf. Ideeën of fouten? Laat het weten via <a href="https://vanstarttotfinish.nl" target="_blank" rel="noopener">Van Start tot Finish</a>.</div>
+    <button type="button" id="betaClose" aria-label="Melding sluiten">✕</button>
+  </div>
   <div class="layout">
     <section class="card form" id="formCard" aria-label="Wat wil je doen?">
       <div class="formsum" id="formSum" hidden><span id="formSumTxt"></span><button type="button" class="ghost" id="btnEdit"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Aanpassen</button></div>
@@ -219,6 +235,9 @@ textarea{resize:vertical;min-height:64px}
     </section>
 
     <style>
+    .osm-soft{filter:saturate(.45) brightness(1.04) contrast(.92)}
+    @media (prefers-color-scheme:dark){.osm-soft{filter:invert(1) hue-rotate(185deg) saturate(.35) brightness(.9) contrast(.9)}}
+    :root[data-theme=light] .osm-soft{filter:saturate(.45) brightness(1.04) contrast(.92)}
     #map{height:420px;border-radius:18px;border:1px solid var(--line);z-index:0}
     @media(max-width:860px){#map{height:320px}}
     .results{display:flex;flex-direction:column;gap:12px;margin-top:16px}
@@ -280,6 +299,11 @@ textarea{resize:vertical;min-height:64px}
       </div>
     </section>
   </div>
+  <a class="vstf" href="https://vanstarttotfinish.nl" target="_blank" rel="noopener">
+    <svg class="ti" viewBox="0 0 24 24" aria-hidden="true" style="width:40px;height:40px;padding:8px"><path d="M4 22V4M4 4h12l-2 4 2 4H4"/></svg>
+    <div><b>Train je voor een wedstrijd?</b><span class="mute">Rondje is gemaakt door Van Start tot Finish: parcoursverkenningen met hoogtemeters, ondergrond, wind en tactiek per kilometer, plus GPX-bestanden.</span></div>
+    <span class="go">Naar de site →</span>
+  </a>
 </main>
 
 <style>
@@ -300,6 +324,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       <div style="flex:1"><label class="lbl" for="thrPace">Drempeltempo (min/km)</label><input type="text" id="thrPace" placeholder="4:45"></div>
       <div style="flex:1"><label class="lbl" for="ftp">FTP (watt)</label><input type="number" id="ftp" placeholder="250" inputmode="numeric"></div>
     </div>
+    <div><label class="lbl" for="cartoKey">CARTO-kaartsleutel (optioneel)</label><input type="password" id="cartoKey" autocomplete="off" placeholder="Leeg: rustige OpenStreetMap-kaart">
+      <p class="mute" style="font-size:13px;margin:6px 0 0">Met een gratis sleutel van <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noopener">CARTO</a> krijg je hun kaartstijl.</p></div>
     <div><label class="lbl" for="kg">Gewicht (kg)</label><input type="number" id="kg" placeholder="75" inputmode="decimal"></div>
     <p class="mute" style="font-size:13px;margin:0">Met je drempeltempo, FTP en gewicht rekent Rondje doeltempo's, wattages en je verwachte snelheid uit, inclusief wind en hellingen.</p>
     <button class="primary" value="save" id="btnSave">Opslaan</button>
@@ -331,6 +357,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   .theme legend+div>.lbl[for=freeText]{display:none}
   header .wrap{padding-top:8px;padding-bottom:8px;gap:8px}
   header h1{font-size:22px}
+  .byline{font-size:11.5px}.beta{font-size:10px;padding:2px 6px}
+  .betabar{font-size:12.5px;padding:8px 10px;margin-top:10px}
+  .vstf{padding:12px;gap:10px;font-size:13px}.vstf .go{display:none}
   header svg{width:32px;height:32px}
   .iconbtn{min-width:40px;height:40px;border-radius:10px}
   .wrap{padding:0 10px 32px}
@@ -473,6 +502,7 @@ function applyTraining(partial, source, title) {
 
 /* ---------- 4. Router (OpenRouteService) ---------- */
 const ORS = 'https://api.heigit.org/openrouteservice/v2/directions/';
+const BUILTIN_CARTO_KEY = ''; // vul hier een gratis CARTO-sleutel in (carto.com/basemaps/apikey) voor de CARTO-kaartstijl
 const BUILTIN_ORS_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImNjMDJjZjdjNDUyMjRmYzQ5MDBhYWM5ZmNlYTU2ZjU3IiwiaCI6Im11cm11cjY0In0='; // ingebouwde sleutel; een eigen sleutel in Instellingen gaat voor
 const orsKey = () => Store.get('orsKey', '') || BUILTIN_ORS_KEY;
 async function orsRoundTrip(start, sport, lengthM, seed) {
@@ -1225,9 +1255,21 @@ function initMap() {
   map = L.map('map', { zoomControl: true }).setView([52.99, 6.56], 12);
   // Rustige CARTO-kaart (licht of donker, net als je telefoon) zodat routes en site eruit springen
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
-  const tileUrl = () => 'https://{s}.basemaps.cartocdn.com/' + (dark.matches ? 'dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png';
-  const tiles = L.tileLayer(tileUrl(), { subdomains: 'abcd', maxZoom: 20, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a> · routes © <a href="https://openrouteservice.org">openrouteservice</a> by HeiGIT' }).addTo(map);
-  if (dark.addEventListener) dark.addEventListener('change', () => tiles.setUrl(tileUrl()));
+  // Met een (gratis) CARTO-sleutel: CARTO Voyager / Dark Matter. Zonder sleutel: OSM, met CSS rustiger (en donker) gemaakt.
+  const cartoKey = () => Store.get('cartoKey', '') || BUILTIN_CARTO_KEY;
+  const ATTR_OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', ATTR_ROUTE = ' · routes © <a href="https://openrouteservice.org">openrouteservice</a> by HeiGIT';
+  let tiles = null;
+  const setTiles = () => {
+    if (tiles) map.removeLayer(tiles);
+    const k = cartoKey();
+    tiles = k
+      ? L.tileLayer('https://basemaps.cartocdn.com/' + (dark.matches ? 'rastertiles/dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(k), { maxZoom: 20, attribution: ATTR_OSM + ' · © <a href="https://carto.com/attributions">CARTO</a>' + ATTR_ROUTE })
+      : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-soft', attribution: ATTR_OSM + ATTR_ROUTE });
+    tiles.addTo(map);
+  };
+  setTiles();
+  window.__setTiles = setTiles;
+  if (dark.addEventListener) dark.addEventListener('change', setTiles);
   map.on('click', (e) => setStart({ lat: e.latlng.lat, lng: e.latlng.lng }, 'Gekozen op de kaart'));
   const last = Store.get('lastStart', null);
   if (last) setStart(last, 'Vorig startpunt', true);
@@ -1617,11 +1659,12 @@ $('#results').addEventListener('click', (e) => {
   const c = e.target.closest('.rcard'); if (c) select(+c.dataset.i);
 });
 $('#btnSettings').addEventListener('click', () => {
-  $('#orsKey').value = Store.get('orsKey', ''); $('#thrPace').value = Store.get('thrPace', ''); $('#ftp').value = Store.get('ftp', ''); $('#kg').value = Store.get('kg', '');
+  $('#orsKey').value = Store.get('orsKey', ''); $('#thrPace').value = Store.get('thrPace', ''); $('#ftp').value = Store.get('ftp', ''); $('#kg').value = Store.get('kg', ''); $('#cartoKey').value = Store.get('cartoKey', '');
   $('#settings').showModal();
 });
 $('#btnSave').addEventListener('click', () => {
   Store.set('orsKey', $('#orsKey').value.trim()); Store.set('thrPace', $('#thrPace').value.trim()); Store.set('ftp', $('#ftp').value.trim()); Store.set('kg', $('#kg').value.trim());
+  const ck = $('#cartoKey').value.trim(); if (ck !== Store.get('cartoKey', '')) { Store.set('cartoKey', ck); if (window.__setTiles) window.__setTiles(); }
   if (state.routes.length) { state.routes.forEach((r) => { r.plan = buildPlan(r, state.training, state.ctx); }); renderResults(); }
   setStatus('Instellingen opgeslagen.');
 });
@@ -1629,6 +1672,8 @@ $('#btnSave').addEventListener('click', () => {
 // Testhaakjes (alleen voor ontwikkeling)
 window.Rondje = { weatherAdvice, prefs, buildPlan, bikeSpeed, runPace, parseTrainingText, parseIcs, Enrichers, scoreAndPick, advise, toGpx, state, renderResults, clusterPoints, headwindHalves };
 
+if (Date.now() - (Store.get('betaClosed', 0) || 0) < 14 * 864e5) $('#betaBar').hidden = true;
+$('#betaClose').addEventListener('click', () => { $('#betaBar').hidden = true; Store.set('betaClosed', Date.now()); });
 renderForm();
 renderPrefs();
 setRouteFold(window.innerWidth > 600); // op de telefoon ingeklapt, met samenvatting
