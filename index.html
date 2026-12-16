@@ -6,6 +6,17 @@
 <title>Trainingsrondje · van Start tot Finish</title>
 <meta name="description" content="Trainingsrondje plant hardloop- en fietsrondjes vanaf je locatie, passend bij je training.">
 <meta name="theme-color" content="#1D4ED8">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Trainingsrondje · van Start tot Finish">
+<meta property="og:title" content="Trainingsrondje – een rondje op maat van je training">
+<meta property="og:description" content="Kies afstand en training, en krijg drie hardloop- of fietsrondjes vanaf waar je staat: met hoogteprofiel, wind, kledingadvies, intervalplan en GPX. Gratis bèta van Van Start tot Finish.">
+<meta property="og:url" content="https://jeroenhut.github.io/rondje/">
+<meta property="og:image" content="https://jeroenhut.github.io/rondje/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo van Trainingsrondje met een hardlooprondje op de kaart">
+<meta property="og:locale" content="nl_NL">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 112 112%22%3E%3Crect width=%22112%22 height=%22112%22 rx=%2226%22 fill=%22%231D4ED8%22/%3E%3Cpath d=%22M56 96C56 96 28 66 28 46A28 28 0 0 1 84 46C84 66 56 96 56 96Z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M62.5 34.7A13 13 0 1 1 49.5 34.7%22 fill=%22none%22 stroke=%22%231D4ED8%22 stroke-width=%226%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M46.8 42L52.1 33.2L41.8 33.4%22 fill=%22none%22 stroke=%22%231D4ED8%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2262.5%22 cy=%2234.7%22 r=%225%22 fill=%22%23F97316%22/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -315,24 +326,54 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <dialog id="settings" aria-labelledby="setTitle">
   <form class="dlg" method="dialog">
     <h2 id="setTitle" style="font-size:24px">Instellingen</h2>
-    <div>
-      <label class="lbl" for="orsKey">Eigen OpenRouteService-sleutel (optioneel)</label>
-      <input type="password" id="orsKey" autocomplete="off" placeholder="Leeg laten: ingebouwde sleutel">
-      <p class="mute" style="font-size:13px;margin:6px 0 0">Er zit al een sleutel in de app. Alleen nodig als je een eigen sleutel wilt gebruiken (gratis via <a href="https://openrouteservice.org/dev/#/signup" target="_blank" rel="noopener">openrouteservice.org</a>).</p>
+    <div class="tabs" role="tablist" aria-label="Instellingen">
+      <button type="button" role="tab" id="tab-run" aria-controls="pane-run" aria-selected="true"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M5 11l3-3h5l2 3 3 1M11 15l-2-5"/></svg>Hardlopen</button>
+      <button type="button" role="tab" id="tab-bike" aria-controls="pane-bike" aria-selected="false" tabindex="-1"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16l4-8h6l3 8M9.5 8l3 8h-7M14 5h3"/></svg>Fietsen</button>
+      <button type="button" role="tab" id="tab-src" aria-controls="pane-src" aria-selected="false" tabindex="-1"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Bronnen</button>
     </div>
-    <div class="row">
-      <div style="flex:1"><label class="lbl" for="thrPace">Drempeltempo (min/km)</label><input type="text" id="thrPace" placeholder="4:45"></div>
-      <div style="flex:1"><label class="lbl" for="ftp">FTP (watt)</label><input type="number" id="ftp" placeholder="250" inputmode="numeric"></div>
+
+    <div class="pane" id="pane-run" role="tabpanel" aria-labelledby="tab-run">
+      <div><label class="lbl" for="thrPace">Drempeltempo (min/km)</label><input type="text" id="thrPace" placeholder="4:45" inputmode="decimal">
+        <p class="mute hint">Het tempo dat je ongeveer een uur volhoudt. Hieruit komen je zones en het tempo per interval.</p></div>
     </div>
-    <div><label class="lbl" for="cartoKey">Eigen CARTO-kaartsleutel (optioneel)</label><input type="password" id="cartoKey" autocomplete="off" placeholder="Leeg: ingebouwde sleutel">
-      <p class="mute" style="font-size:13px;margin:6px 0 0">Er zit al een sleutel in de app. Alleen nodig als je een eigen <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noopener">CARTO-sleutel</a> wilt gebruiken.</p></div>
-    <div><label class="lbl" for="kg">Gewicht (kg)</label><input type="number" id="kg" placeholder="75" inputmode="decimal"></div>
-    <p class="mute" style="font-size:13px;margin:0">Met je drempeltempo, FTP en gewicht rekent Trainingsrondje doeltempo's, wattages en je verwachte snelheid uit, inclusief wind en hellingen.</p>
+
+    <div class="pane" id="pane-bike" role="tabpanel" aria-labelledby="tab-bike" hidden>
+      <div class="row">
+        <div style="flex:1"><label class="lbl" for="ftp">FTP (watt)</label><input type="number" id="ftp" placeholder="250" inputmode="numeric"></div>
+        <div style="flex:1"><label class="lbl" for="kg">Gewicht (kg)</label><input type="number" id="kg" placeholder="75" inputmode="decimal"></div>
+      </div>
+      <p class="mute hint">Met FTP en gewicht rekent Trainingsrondje wattages en je verwachte snelheid uit, inclusief wind en hellingen.</p>
+    </div>
+
+    <div class="pane" id="pane-src" role="tabpanel" aria-labelledby="tab-src" hidden>
+      <div><label class="lbl" for="srcElevation">Hoogtemeters</label>
+        <select id="srcElevation"><option value="ors">Routeplanner, gefilterd</option><option value="openmeteo">Open-Meteo (Copernicus)</option></select>
+        <p class="mute hint">Beide worden gladgestreken; kleine schommelingen tellen niet als klimmen.</p></div>
+      <div><label class="lbl" for="srcWeather">Weer</label>
+        <select id="srcWeather"><option value="auto">Open-Meteo (reserve: MET Norway)</option><option value="metno">MET Norway eerst</option></select></div>
+      <div><label class="lbl" for="srcMap">Kaart</label>
+        <select id="srcMap"><option value="carto">CARTO (rustig, licht/donker)</option><option value="osm">OpenStreetMap (gedempt)</option></select></div>
+      <details class="keys"><summary>Eigen API-sleutels</summary>
+        <div><label class="lbl" for="orsKey">OpenRouteService (routes)</label><input type="password" id="orsKey" autocomplete="off" placeholder="Leeg: ingebouwde sleutel">
+          <p class="mute hint">Gratis via <a href="https://openrouteservice.org/dev/#/signup" target="_blank" rel="noopener">openrouteservice.org</a>.</p></div>
+        <div><label class="lbl" for="cartoKey">CARTO (kaart)</label><input type="password" id="cartoKey" autocomplete="off" placeholder="Leeg: ingebouwde sleutel">
+          <p class="mute hint">Gratis via <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noopener">carto.com</a>.</p></div>
+      </details>
+    </div>
+
     <button class="primary" value="save" id="btnSave">Opslaan</button>
   </form>
 </dialog>
 
 <style>
+/* Instellingen: tabbladen */
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);padding:4px;border-radius:12px}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:14px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pane{display:flex;flex-direction:column;gap:14px;min-height:150px}
+.hint{font-size:13px;margin:6px 0 0}
+.keys summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}.keys>div{margin-top:10px}
+dialog select{width:100%}
 /* Inklapbare onderdelen */
 .formsum{display:flex;align-items:center;gap:10px;justify-content:space-between;font-weight:600;font-size:15px}
 .form.collapsed>:not(#formSum):not(#status){display:none!important}
@@ -433,6 +474,9 @@ const Store = {
 
 /* ---------- 1b. Geavanceerde opties ---------- */
 const PREF_DEFAULT = { show: false, signals: false, windStart: 'head', startTime: '', feel: 'normal', candidates: 5, avoidRepeat: false };
+// Gekozen databronnen (tabblad Bronnen in Instellingen)
+const SRC_DEFAULT = { map: 'carto', weather: 'auto', elevation: 'ors' };
+const src = () => Object.assign({}, SRC_DEFAULT, Store.get('src', {}));
 const prefs = () => Object.assign({}, PREF_DEFAULT, Store.get('prefs', {}));
 const setPref = (k, v) => { const p = prefs(); p[k] = v; Store.set('prefs', p); };
 
@@ -725,7 +769,8 @@ async function fetchWeather(p, startMs) {
     '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,dew_point_2m,snowfall' +
     '&daily=sunrise,sunset&past_hours=6&forecast_hours=48&past_days=1&forecast_days=3&wind_speed_unit=kmh&timezone=auto&timeformat=unixtime';
   let j;
-  try {
+  if (src().weather === 'metno') { try { j = await fetchMetNo(p); } catch {} }
+  if (!j) try {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 8000);
     const res = await fetch(u, { signal: ctrl.signal });
     clearTimeout(timer);
@@ -928,9 +973,12 @@ const Enrichers = [
     r.surface = known ? { paved: paved / known, unpaved: unpaved / known, unknown: unknown / tot } : { paved: 0.5, unpaved: 0.5, unknown: 1 };
   },
   function elevation(r) {
-    let lo = Infinity, hi = -Infinity;
-    r.profile = r.coords.map((c, i) => { const e = c[2] ?? 0; lo = Math.min(lo, e); hi = Math.max(hi, e); return [r.cum[i], e]; });
-    r.eleMin = lo; r.eleMax = hi;
+    // Ruwe hoogtedata (90 m-raster) zit vol ruis: elk schokje telde als klimmen. Daarom gladstrijken en alleen echte stijgingen tellen.
+    const raw = r.rawProfile || r.coords.map((c, i) => [r.cum[i], c[2] ?? 0]);
+    r.rawProfile = raw;
+    const sm = smoothProfile(raw);
+    r.profile = sm.profile; r.ascent = sm.ascent; r.descent = sm.descent;
+    r.eleMin = Math.min(...sm.profile.map((p) => p[1])); r.eleMax = Math.max(...sm.profile.map((p) => p[1]));
   },
   function shape(r) {
     // Hoeveel van de route twee keer wordt gelopen (heen-en-terug-stukken).
@@ -1009,6 +1057,40 @@ const Enrichers = [
     r.climb = best;
   }
 ];
+
+// Profiel elke 20 m herbemonsteren, met een voortschrijdend gemiddelde van ±150 m gladstrijken,
+// en stijgen pas tellen als het meer dan 3 m oploopt t.o.v. het laatste dal (zoals Garmin en Strava ook filteren).
+function smoothProfile(raw) {
+  const total = raw[raw.length - 1][0], step = 20, E = [];
+  let j = 1;
+  for (let d = 0; d <= total; d += step) {
+    while (j < raw.length - 1 && raw[j][0] < d) j++;
+    const a = raw[j - 1], b = raw[j] || a, u = b[0] > a[0] ? Math.max(0, Math.min(1, (d - a[0]) / (b[0] - a[0]))) : 0;
+    E.push([d, a[1] + (b[1] - a[1]) * u]);
+  }
+  const half = 4, S = E.map((p, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - half); k <= Math.min(E.length - 1, i + half); k++) { s += E[k][1]; n++; } return [p[0], s / n]; });
+  const th = 3; let ref = S[0][1], asc = 0, desc = 0;
+  for (const [, e] of S) {
+    if (e - ref >= th) { asc += e - ref; ref = e; }
+    else if (ref - e >= th) { desc += ref - e; ref = e; }
+  }
+  return { profile: S, ascent: asc, descent: desc };
+}
+
+// Optioneel: hoogtes opnieuw ophalen bij Open-Meteo (Copernicus DEM), alleen voor de gekozen rondjes.
+async function refineElevation(r) {
+  const total = r.cum[r.cum.length - 1], n = Math.min(400, Math.max(40, Math.round(total / 40)));
+  const pts = Array.from({ length: n + 1 }, (_, k) => { const d = total * k / n; return [d, pointAt(r, d)]; });
+  const out = [];
+  for (let i = 0; i < pts.length; i += 100) {
+    const part = pts.slice(i, i + 100);
+    const u = 'https://api.open-meteo.com/v1/elevation?latitude=' + part.map((p) => p[1][1].toFixed(5)).join(',') + '&longitude=' + part.map((p) => p[1][0].toFixed(5)).join(',');
+    const res = await fetch(u); if (!res.ok) throw new Error('Open-Meteo hoogte ' + res.status);
+    const ele = (await res.json()).elevation;
+    part.forEach((p, k) => out.push([p[0], ele[k]]));
+  }
+  r.rawProfile = out;
+}
 
 function haversine(a, b) {
   const R = 6371000, toR = Math.PI / 180;
@@ -1150,7 +1232,7 @@ function runPace(base, grade, hw) {
 
 // Helling en tegenwind voor een stuk van de route.
 function segInfo(r, from, to, wind) {
-  const at = (d) => { const k = Math.max(1, r.cum.findIndex((x) => x >= d)); const a = r.profile[k - 1], b = r.profile[k] || a; const u = b[0] > a[0] ? (d - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * u; };
+  const at = (d) => { let k = r.profile.findIndex((p) => p[0] >= d); if (k < 1) k = k === 0 ? 1 : r.profile.length - 1; const a = r.profile[k - 1], b = r.profile[k] || a; const u = b[0] > a[0] ? (d - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * u; };
   const grade = to > from ? (at(to) - at(from)) / (to - from) * 100 : 0;
   let hw = 0, L = 0;
   if (wind) for (let i = 1; i < r.coords.length; i++) {
@@ -1318,7 +1400,7 @@ function initMap() {
   let tiles = null, cartoFailed = false;
   const setTiles = () => {
     if (tiles) map.removeLayer(tiles);
-    const k = cartoFailed ? '' : cartoKey();
+    const k = cartoFailed || src().map === 'osm' ? '' : cartoKey();
     tiles = k
       ? L.tileLayer('https://basemaps.cartocdn.com/' + (dark.matches ? 'rastertiles/dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(k), { maxZoom: 20, attribution: ATTR_OSM + ' · © <a href="https://carto.com/attributions">CARTO</a>' + ATTR_ROUTE })
       : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-soft', attribution: ATTR_OSM + ATTR_ROUTE });
@@ -1552,7 +1634,8 @@ function profileHover(svg, clientX) {
   const d = f * r.profile[r.profile.length - 1][0], p = pointAt(r, d);
   const line = svg.querySelector('.pcur'); line.setAttribute('x1', f * 600); line.setAttribute('x2', f * 600); line.setAttribute('visibility', 'visible');
   const read = svg.closest('.rcard').querySelector('.pread');
-  if (read) read.textContent = 'km ' + (d / 1000).toFixed(1).replace('.', ',') + (p[2] != null ? ' · ' + Math.round(p[2]) + ' m' : '');
+  const pe = r.profile[Math.min(r.profile.length - 1, Math.round(d / 20))];
+  if (read) read.textContent = 'km ' + (d / 1000).toFixed(1).replace('.', ',') + (pe ? ' · ' + Math.round(pe[1]) + ' m' : '');
   if (!hoverDot) hoverDot = L.circleMarker([p[1], p[0]], { radius: 9, color: '#fff', weight: 3, fillColor: COLORS[i], fillOpacity: 1, interactive: false }).addTo(map);
   else { hoverDot.setLatLng([p[1], p[0]]); hoverDot.setStyle({ fillColor: COLORS[i] }); }
   hoverDot.bringToFront();
@@ -1616,6 +1699,11 @@ async function go() {
     state.ctx = ctx;
     cands.forEach((r) => Enrichers.forEach((fn) => fn(r, t, ctx)));
     state.routes = scoreAndPick(cands, t);
+    if (src().elevation === 'openmeteo') {
+      setStatus('Hoogtes ophalen bij Open-Meteo…');
+      const hn = ['elevation', 'longestClimb'];
+      await Promise.all(state.routes.map((r) => refineElevation(r).then(() => Enrichers.filter((f) => hn.includes(f.name)).forEach((f) => f(r, t, ctx))).catch(() => {})));
+    }
     state.routes.forEach((r) => { r.advice = advise(r, state.routes, t, ctx); r.plan = buildPlan(r, t, ctx); });
     state.selected = 0;
     renderResults(true);
@@ -1723,19 +1811,32 @@ $('#results').addEventListener('click', (e) => {
   const s = e.target.closest('[data-sel]'); if (s) { select(+s.dataset.sel); if (window.innerWidth < 1100) $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const c = e.target.closest('.rcard'); if (c) select(+c.dataset.i);
 });
+function showTab(id) {
+  ['run', 'bike', 'src'].forEach((k) => { const on = k === id; $('#tab-' + k).setAttribute('aria-selected', String(on)); $('#tab-' + k).tabIndex = on ? 0 : -1; $('#pane-' + k).hidden = !on; });
+}
+['run', 'bike', 'src'].forEach((k, i, all) => $('#tab-' + k).addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const n = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]; showTab(n); $('#tab-' + n).focus();
+}));
+['run', 'bike', 'src'].forEach((k) => $('#tab-' + k).addEventListener('click', () => showTab(k)));
 $('#btnSettings').addEventListener('click', () => {
   $('#orsKey').value = Store.get('orsKey', ''); $('#thrPace').value = Store.get('thrPace', ''); $('#ftp').value = Store.get('ftp', ''); $('#kg').value = Store.get('kg', ''); $('#cartoKey').value = Store.get('cartoKey', '');
+  const sc = src(); $('#srcElevation').value = sc.elevation; $('#srcWeather').value = sc.weather; $('#srcMap').value = sc.map;
+  showTab(state.training.sport === 'run' ? 'run' : 'bike');
   $('#settings').showModal();
 });
 $('#btnSave').addEventListener('click', () => {
   Store.set('orsKey', $('#orsKey').value.trim()); Store.set('thrPace', $('#thrPace').value.trim()); Store.set('ftp', $('#ftp').value.trim()); Store.set('kg', $('#kg').value.trim());
-  const ck = $('#cartoKey').value.trim(); if (ck !== Store.get('cartoKey', '')) { Store.set('cartoKey', ck); if (window.__setTiles) window.__setTiles(); }
+  const ck = $('#cartoKey').value.trim(), oldMap = src().map;
+  Store.set('src', { elevation: $('#srcElevation').value, weather: $('#srcWeather').value, map: $('#srcMap').value });
+  if (ck !== Store.get('cartoKey', '') || oldMap !== src().map) { Store.set('cartoKey', ck); if (window.__setTiles) window.__setTiles(); }
+  pre.wxKey = ''; prefetch(0);
   if (state.routes.length) { state.routes.forEach((r) => { r.plan = buildPlan(r, state.training, state.ctx); }); renderResults(); }
   setStatus('Instellingen opgeslagen.');
 });
 
 // Testhaakjes (alleen voor ontwikkeling)
-window.Rondje = { weatherAdvice, prefs, buildPlan, bikeSpeed, runPace, parseTrainingText, parseIcs, Enrichers, scoreAndPick, advise, toGpx, state, renderResults, clusterPoints, headwindHalves };
+window.Rondje = { smoothProfile, weatherAdvice, prefs, buildPlan, bikeSpeed, runPace, parseTrainingText, parseIcs, Enrichers, scoreAndPick, advise, toGpx, state, renderResults, clusterPoints, headwindHalves };
 
 if (Date.now() - (Store.get('betaClosed', 0) || 0) < 14 * 864e5) $('#betaBar').hidden = true;
 $('#betaClose').addEventListener('click', () => { $('#betaBar').hidden = true; Store.set('betaClosed', Date.now()); });
