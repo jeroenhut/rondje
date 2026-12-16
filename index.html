@@ -15,6 +15,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#F4F6FB,#0B1220);--card:light-dark(#FFFFFF,#131C2E);--ink:light-dark(#111827,#E5EAF3);--mute:light-dark(#4B5563,#9AA6BA);--line:light-dark(#E2E6EE,#24304A);--blue:#1D4ED8;--blue2:light-dark(#DBE5FF,#1E2E5C);--accent:light-dark(#C2410C,#FB923C)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0;line-height:1.1}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -92,8 +93,11 @@ textarea{resize:vertical;min-height:64px}
           <div class="row">
             <input type="text" id="freeText" placeholder="Bijv. 8 km hardlopen, 3x5 min interval">
             <button class="ghost" id="btnParse" style="flex:none;white-space:nowrap">Vul in</button>
+            <label class="ghost ics sm-only" for="icsFile" title="Training uit agenda (.ics)" aria-label="Training uit agenda (.ics)">
+              <svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+            </label>
           </div>
-          <label class="ghost ics" for="icsFile">
+          <label class="ghost ics lg-only" for="icsFile" title="Training uit agenda (.ics)">
             <svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
             Training uit agenda (.ics)
           </label>
@@ -136,9 +140,9 @@ textarea{resize:vertical;min-height:64px}
           <div class="ivgrid">
             <div><label for="ivTarget" id="lTarget">Doeltempo (min/km)</label><input type="text" id="ivTarget" placeholder="automatisch"></div>
             <div><label for="ivRecovery" id="lRecovery">Hersteltempo (min/km)</label><input type="text" id="ivRecovery" placeholder="automatisch"></div>
-            <div><label for="ivRest">Herstel (min)</label><input type="number" id="ivRest" min="0" step="0.5" inputmode="decimal"></div>
-            <div><label for="ivWarm">Warming-up (min)</label><input type="number" id="ivWarm" min="0" step="1" inputmode="numeric"></div>
-            <div><label for="ivCool">Cooling-down (min)</label><input type="number" id="ivCool" min="0" step="1" inputmode="numeric"></div>
+            <div><label for="ivRest"><span class="lg">Herstel (min)</span><span class="sm">Herstel min</span></label><input type="number" id="ivRest" min="0" step="0.5" inputmode="decimal"></div>
+            <div><label for="ivWarm"><span class="lg">Warming-up (min)</span><span class="sm">Warm-up min</span></label><input type="number" id="ivWarm" min="0" step="1" inputmode="numeric"></div>
+            <div><label for="ivCool"><span class="lg">Cooling-down (min)</span><span class="sm">Cool-down min</span></label><input type="number" id="ivCool" min="0" step="1" inputmode="numeric"></div>
           </div>
           <p class="mute" style="font-size:13px;margin:6px 0 0">Laat doel- en hersteltempo leeg om ze uit je drempeltempo of FTP te laten berekenen.</p>
         </div>
@@ -152,9 +156,9 @@ textarea{resize:vertical;min-height:64px}
         <div>
           <span class="lbl" id="lHills">Hoogtemeters</span>
           <div class="seg" role="group" aria-labelledby="lHills" data-key="hills">
-            <button data-v="flat" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18"/></svg>Zo vlak mogelijk</button>
+            <button data-v="flat" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18"/></svg><span class="lg">Zo vlak mogelijk</span><span class="sm">Vlak</span></button>
             <button data-v="any" aria-pressed="true"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 3 4-4 5 6"/></svg>Maakt niet uit</button>
-            <button data-v="hilly" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg>Zoveel mogelijk</button>
+            <button data-v="hilly" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg><span class="lg">Zoveel mogelijk</span><span class="sm">Heuvels</span></button>
           </div>
         </div>
         <div>
@@ -292,6 +296,54 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </form>
 </dialog>
 
+<style>
+/* Telefoon: compacter */
+.sm,.sm-only{display:none}
+@media(max-width:600px){
+  body{font-size:15px}
+  .lg,.lg-only{display:none}.sm{display:inline}.sm-only{display:inline-flex;flex:none;margin-top:0}
+  .theme legend+div>.lbl[for=freeText]{display:none}
+  header .wrap{padding-top:8px;padding-bottom:8px;gap:8px}
+  header h1{font-size:22px}
+  header svg{width:32px;height:32px}
+  .iconbtn{min-width:40px;height:40px;border-radius:10px}
+  .wrap{padding:0 10px 32px}
+  .layout{margin-top:10px;gap:10px}
+  .card{padding:12px;border-radius:14px}
+  .form{gap:10px}
+  .theme{gap:10px}
+  .theme+.theme{padding-top:12px}
+  .theme legend{font-size:16px;margin-bottom:8px}
+  .ti{width:22px;height:22px;padding:3px}
+  .lbl{font-size:13px;margin-bottom:4px}
+  input[type=number],input[type=text],input[type=password],input[type=time],select{min-height:40px;padding:8px 10px;border-radius:10px}
+  .ghost{min-height:40px;padding:0 10px;border-radius:10px;font-size:14px}
+  .ics{margin-top:6px}
+  /* knoppenrij als één gesegmenteerde balk, icoon boven tekst */
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+  .seg button{flex-direction:column;gap:2px;min-height:48px;padding:4px 2px;border-radius:10px;font-size:12.5px;line-height:1.15;text-align:center}
+  .seg .bi{width:18px;height:18px}
+  .ivgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ivgrid label{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trainbox{padding:8px 10px;font-size:13px}
+  .loc{font-size:12.5px}
+  .adv-toggle{min-height:36px;font-size:14px}
+  .primary{min-height:48px;font-size:16px;border-radius:12px}
+  #map{height:260px!important;border-radius:14px}
+  .legend{font-size:12px;gap:4px 10px}
+  .results{gap:10px;margin-top:10px}
+  .rcard{padding:12px;gap:8px;border-radius:14px}
+  .rhead h3{font-size:18px}
+  .stats{font-size:13px;gap:4px 12px}.stats b{font-size:15px}
+  .prof{height:64px}
+  .pc{font-size:13px}
+  .plan{font-size:13px;padding:8px 10px}
+  .steps li{grid-template-columns:minmax(0,6.5em) minmax(0,1fr)}
+  .wcard{padding:12px;gap:8px;font-size:14px;border-radius:14px}
+  .wbig{font-size:22px}
+  .warn{font-size:13px;padding:6px 10px}
+}
+
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -1164,8 +1216,8 @@ function renderForm() {
     $('#ivReps').value = iv.reps; $('#ivVal').value = iv.value; $('#ivUnit').value = iv.unit; $('#ivRest').value = iv.rest;
     $('#ivWarm').value = iv.warm; $('#ivCool').value = iv.cool; $('#ivTarget').value = iv.target || ''; $('#ivRecovery').value = iv.recovery || '';
     const run = t.sport === 'run';
-    $('#lTarget').textContent = run ? 'Doeltempo (min/km)' : 'Doelvermogen (W)';
-    $('#lRecovery').textContent = run ? 'Hersteltempo (min/km)' : 'Herstelvermogen (W)';
+    $('#lTarget').innerHTML = run ? '<span class="lg">Doeltempo (min/km)</span><span class="sm">Doel /km</span>' : '<span class="lg">Doelvermogen (W)</span><span class="sm">Doel W</span>';
+    $('#lRecovery').innerHTML = run ? '<span class="lg">Hersteltempo (min/km)</span><span class="sm">Herstel /km</span>' : '<span class="lg">Herstelvermogen (W)</span><span class="sm">Herstel W</span>';
     $('#ivTarget').placeholder = run ? 'bijv. 4:20' : 'bijv. 280';
     $('#ivRecovery').placeholder = run ? 'bijv. 6:30' : 'bijv. 140';
   }
