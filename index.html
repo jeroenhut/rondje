@@ -299,7 +299,7 @@ function applyTraining(partial, source, title) {
 }
 
 /* ---------- 4. Router (OpenRouteService) ---------- */
-const ORS = 'https://api.openrouteservice.org/v2/directions/';
+const ORS = 'https://api.heigit.org/openrouteservice/v2/directions/';
 const BUILTIN_ORS_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImNjMDJjZjdjNDUyMjRmYzQ5MDBhYWM5ZmNlYTU2ZjU3IiwiaCI6Im11cm11cjY0In0='; // ingebouwde sleutel; een eigen sleutel in Instellingen gaat voor
 const orsKey = () => Store.get('orsKey', '') || BUILTIN_ORS_KEY;
 async function orsRoundTrip(start, sport, lengthM, seed) {
