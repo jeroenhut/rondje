@@ -6,7 +6,7 @@
 <title>Rondje</title>
 <meta name="description" content="Rondje plant hardloop- en fietsrondjes vanaf je locatie, passend bij je training.">
 <meta name="theme-color" content="#1D4ED8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 112'%3E%3Ccircle cx='56' cy='56' r='56' fill='%231D4ED8'/%3E%3Cpath d='M56 26C74 24 88 36 86 54C84 74 70 86 52 84C34 82 24 68 28 50C31 36 42 27 56 26' fill='none' stroke='white' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='56' cy='26' r='9' fill='%23BFDBFE' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 112 112%22%3E%3Crect width=%22112%22 height=%22112%22 rx=%2226%22 fill=%22%231D4ED8%22/%3E%3Cpath d=%22M56 96C56 96 28 66 28 46A28 28 0 0 1 84 46C84 66 56 96 56 96Z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M62.5 34.7A13 13 0 1 1 49.5 34.7%22 fill=%22none%22 stroke=%22%231D4ED8%22 stroke-width=%226%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M46.8 42L52.1 33.2L41.8 33.4%22 fill=%22none%22 stroke=%22%231D4ED8%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2262.5%22 cy=%2234.7%22 r=%225%22 fill=%22%23F97316%22/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,7 +36,7 @@ header h1{font-size:28px;flex:1}
 </style>
 <header>
   <div class="wrap">
-    <svg width="40" height="40" viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="56" fill="#fff" fill-opacity=".15"/><path d="M56 26C74 24 88 36 86 54C84 74 70 86 52 84C34 82 24 68 28 50C31 36 42 27 56 26" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="56" cy="26" r="9" fill="#BFDBFE" stroke="#fff" stroke-width="4"/><path d="M44 60L52 50L60 56L70 44" fill="none" stroke="#BFDBFE" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg width="40" height="40" viewBox="0 0 112 112" aria-hidden="true"><rect width="112" height="112" rx="26" fill="#fff" fill-opacity=".14"/><path d="M56 96C56 96 28 66 28 46A28 28 0 0 1 84 46C84 66 56 96 56 96Z" fill="#fff"/><path d="M62.5 34.7A13 13 0 1 1 49.5 34.7" fill="none" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/><path d="M46.8 42L52.1 33.2L41.8 33.4" fill="none" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62.5" cy="34.7" r="5" fill="#F97316"/></svg>
     <h1>Rondje</h1>
     <button class="iconbtn" id="btnSettings" aria-label="Instellingen">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -61,6 +61,7 @@ textarea{resize:vertical;min-height:64px}
 .loc{font-size:14px}
 .trainbox{background:var(--blue2);border-radius:12px;padding:10px 12px;font-size:14px}
 .ivrow{display:flex;gap:8px;align-items:center}.ivrow input,.ivrow select{width:auto;flex:1}
+.ivgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ivgrid label{font-size:13px;display:block;margin-bottom:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 <main class="wrap">
@@ -132,7 +133,14 @@ textarea{resize:vertical;min-height:64px}
           <label class="sr" for="ivUnit">Eenheid</label>
           <select id="ivUnit"><option value="min">min</option><option value="sec">sec</option><option value="km">km</option><option value="m">m</option></select>
         </div>
-        <div class="ivrow" style="margin-top:8px"><label for="ivRest" style="font-size:14px;white-space:nowrap">Pauze (min)</label><input type="number" id="ivRest" min="0" step="0.5" inputmode="decimal"></div>
+        <div class="ivgrid">
+          <div><label for="ivTarget" id="lTarget">Doeltempo (min/km)</label><input type="text" id="ivTarget" placeholder="automatisch"></div>
+          <div><label for="ivRecovery" id="lRecovery">Hersteltempo (min/km)</label><input type="text" id="ivRecovery" placeholder="automatisch"></div>
+          <div><label for="ivRest">Herstel (min)</label><input type="number" id="ivRest" min="0" step="0.5" inputmode="decimal"></div>
+          <div><label for="ivWarm">Warming-up (min)</label><input type="number" id="ivWarm" min="0" step="1" inputmode="numeric"></div>
+          <div><label for="ivCool">Cooling-down (min)</label><input type="number" id="ivCool" min="0" step="1" inputmode="numeric"></div>
+        </div>
+        <p class="mute" style="font-size:13px;margin:6px 0 0">Laat doel- en hersteltempo leeg om ze uit je drempeltempo of FTP te laten berekenen.</p>
       </div>
 
       <div class="trainbox" id="trainSummary" hidden></div>
@@ -174,11 +182,23 @@ textarea{resize:vertical;min-height:64px}
     .note{margin:8px 0 0;font-size:13px;color:var(--mute)}
     .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:8px}
     .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+    @media(min-width:1100px){
+      .wrap{max-width:1680px}
+      .layout{grid-template-columns:minmax(0,360px) minmax(0,1fr)}
+      .mapres{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:16px;align-items:start}
+      .mapcol{position:sticky;top:16px;order:2}
+      .mapcol #map{height:calc(100vh - 64px)}
+      .mapres .results{order:1;margin-top:0}
+    }
+    .pwrap{position:relative;cursor:crosshair}
+    .pread{font-variant-numeric:tabular-nums}
     .windbar{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px;font-size:15px}
     </style>
-    <section aria-label="Kaart en rondjes">
+    <section class="mapres" aria-label="Kaart en rondjes">
+      <div class="mapcol">
       <div id="map" role="region" aria-label="Kaart"></div>
       <div class="legend mute"><span><i style="background:#DC2626"></i>stoplicht</span><span><i style="background:#FACC15;border-radius:3px"></i>stuk voor intervallen of klim</span><span><i style="background:#1D4ED8"></i>pijl = richting</span></div>
+      </div>
       <div class="results" id="results">
         <div class="card empty mute">Kies wat je wilt doen en tik op <b>Zoek rondjes</b>. Je krijgt drie opties met afstand, hoogtemeters, stoplichten, ondergrond, wind en een hoogteprofiel.</div>
       </div>
@@ -650,7 +670,11 @@ const fmtTime = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = 
 function athlete() {
   return { thr: paceToSec(Store.get('thrPace', '')), ftp: parseFloat(Store.get('ftp', '')) || null, kg: parseFloat(Store.get('kg', '')) || 75 };
 }
-const DEFAULT_IV = { run: { reps: 5, value: 3, unit: 'min', rest: 2 }, road: { reps: 4, value: 8, unit: 'min', rest: 4 }, gravel: { reps: 4, value: 6, unit: 'min', rest: 4 } };
+const DEFAULT_IV = {
+  run: { reps: 5, value: 3, unit: 'min', rest: 2, warm: 12, cool: 10, target: '', recovery: '' },
+  road: { reps: 4, value: 8, unit: 'min', rest: 4, warm: 15, cool: 10, target: '', recovery: '' },
+  gravel: { reps: 4, value: 6, unit: 'min', rest: 4, warm: 15, cool: 10, target: '', recovery: '' }
+};
 
 // Zones: hardlopen als factor op drempeltempo (hoger = langzamer), fietsen als deel van FTP.
 function zone(type, repSec) {
@@ -746,67 +770,90 @@ function buildPlan(r, t, ctx) {
 
   /* Interval */
   const iv = Object.assign({}, DEFAULT_IV[t.sport]);
-  for (const [k, v] of Object.entries(t.intervals || {})) if (v != null) iv[k] = v;
+  for (const [k, v] of Object.entries(t.intervals || {})) if (v != null && v !== '') iv[k] = v;
   if (!t.intervals) notes.push('Geen schema opgegeven; voorbeeld: ' + iv.reps + '× ' + iv.value + ' ' + iv.unit + '. Pas het aan onder Training.');
-  const restSec = (iv.rest || (run ? 2 : 4)) * 60;
+  const restSec = (iv.rest || 0) * 60;
+
+  // Eigen doel (tempo of vermogen) gaat voor de automatische zone; wind en helling worden erop toegepast.
+  const ownPace = run ? paceToSec(iv.target) : null, ownWatt = !run ? parseFloat(iv.target) || null : null;
+  const custom = (info) => {
+    if (ownPace) { const adj = runPace(ownPace, info.grade, info.hw); return { text: secToPace(adj) + '/km' + (Math.abs(adj - ownPace) >= 3 ? ' (vlak, windstil ' + secToPace(ownPace) + ')' : ''), secPerM: adj / 1000 }; }
+    if (ownWatt) { const v = bikeSpeed(ownWatt, info.grade, info.hw, t.sport, a.kg); return { text: Math.round(ownWatt) + ' W (±' + Math.round(v) + ' km/u)', secPerM: 3.6 / v }; }
+    return null;
+  };
+  // Herstel- en inloopsnelheid (seconden per meter)
+  const recPace = run ? paceToSec(iv.recovery) : null, recWatt = !run ? parseFloat(iv.recovery) || null : null;
+  const recSpeed = run ? (recPace || thr * 1.3) / 1000 : 3.6 / bikeSpeed(recWatt || ftp * 0.55, 0, 0, t.sport, a.kg);
+  const recText = run ? secToPace(recPace || thr * 1.3) + '/km' : Math.round(recWatt || ftp * 0.55) + ' W';
+  const easyText = run ? secToPace(thr * easyZ.run[0]) + '–' + secToPace(thr * easyZ.run[1]) + '/km' : Math.round(ftp * 0.56) + '–' + Math.round(ftp * 0.70) + ' W';
+
   // Lengte van één herhaling
   let repDist, repSec;
+  const flat = { grade: 0, hw: 0 };
   if (iv.unit === 'km' || iv.unit === 'm') {
     repDist = iv.value * (iv.unit === 'km' ? 1000 : 1);
-    const z0 = zone('interval', repDist * (run ? thr * 0.95 / 1000 : 0.09));
-    repSec = repDist * target(z0, { grade: 0, hw: 0 }).secPerM;
+    const z0 = zone('interval', repDist * (run ? (ownPace || thr * 0.95) / 1000 : 0.09));
+    repSec = repDist * (custom(flat) || target(z0, flat)).secPerM;
   } else {
     repSec = iv.value * (iv.unit === 'sec' ? 1 : 60);
-    repDist = repSec / target(zone('interval', repSec), { grade: 0, hw: 0 }).secPerM;
+    repDist = repSec / (custom(flat) || target(zone('interval', repSec), flat)).secPerM;
   }
   const z = zone('interval', repSec);
-  const restDist = restSec / easySpeed;
-  const warm = Math.min(run ? 2000 : 8000, total * 0.25);
+  const repTarget = (info) => custom(info) || target(z, info);
+  const restDist = restSec / recSpeed;
+  const warmDist = (iv.warm || 0) * 60 / easySpeed, coolDist = (iv.cool || 0) * 60 / easySpeed;
+  const needed = warmDist + iv.reps * repDist + Math.max(0, iv.reps - 1) * restDist + coolDist;
+  if (needed > total * 1.05) notes.push('Je schema heeft ±' + (needed / 1000).toFixed(1).replace('.', ',') + ' km nodig; dit rondje is ' + (total / 1000).toFixed(1).replace('.', ',') + ' km. Zet de afstand op ' + Math.ceil(needed / 1000) + ' km voor alles inclusief cooling-down.');
 
   // Poging 1: herhalingen achter elkaar op de route, elk op een stuk zonder stoplicht of scherpe bocht.
-  const place = (segs) => {
-    const out = []; let cur = warm;
+  const place = (segs, endLimit) => {
+    const out = []; let cur = Math.min(warmDist, total * 0.4);
     for (let k = 0; k < iv.reps; k++) {
       const s = segs.find((x) => x.to - Math.max(x.from, cur) >= repDist);
       if (!s) return null;
       const from = Math.max(s.from, cur), to = from + repDist;
-      if (to > total - 300) return null;
+      if (to > endLimit) return null;
       out.push({ from, to }); cur = to + restDist;
     }
     return out;
   };
   const sigSegs = (() => { const cuts = [0, ...(r.signals || []).map((s) => s.d), total]; const o = []; for (let i = 1; i < cuts.length; i++) o.push({ from: cuts[i - 1], to: cuts[i] }); return o; })();
-  let mode = 'route', reps = place(r.segments || []);
-  if (!reps) { reps = place(sigSegs); if (reps) notes.push('Sommige herhalingen gaan door een bocht; er zit geen stoplicht in.'); }
+  const endLimit = total - Math.max(300, Math.min(coolDist, total * 0.3));
+  let mode = 'route', reps = place(r.segments || [], endLimit);
+  if (!reps) { reps = place(sigSegs, endLimit); if (reps) notes.push('Sommige herhalingen gaan door een bocht; er zit geen stoplicht in.'); }
 
   const steps = [], marks = [];
+  const warmLine = (d) => fmtKm(d) + (iv.warm ? ' (±' + fmtTime(d * easySpeed) + ')' : '') + ' op ' + easyText;
   if (reps) {
-    steps.push({ label: 'Inlopen', detail: fmtKm(reps[0].from) + ' rustig' + (run ? ' (' + secToPace(thr * easyZ.run[0]) + '–' + secToPace(thr * easyZ.run[1]) + '/km)' : '') });
+    steps.push({ label: 'Warming-up', detail: warmLine(reps[0].from) });
     reps.forEach((p, k) => {
-      const info = segInfo(r, p.from, p.to, wind), tg = target(z, info);
+      const info = segInfo(r, p.from, p.to, wind), tg = repTarget(info);
       steps.push({ label: (k + 1) + '. km ' + (p.from / 1000).toFixed(1).replace('.', ','), detail: tg.text + (wind ? ' · ' + windWord(info.hw) : '') + (Math.abs(info.grade) >= 1 ? ' · ' + (info.grade > 0 ? '+' : '') + info.grade.toFixed(1).replace('.', ',') + '%' : '') });
       marks.push({ from: p.from, to: p.to, label: 'Interval ' + (k + 1) });
     });
-    steps.push({ label: 'Pauze', detail: fmtTime(restSec) + ' rustig tussen de herhalingen (±' + fmtKm(restDist) + ')' });
-    steps.push({ label: 'Uitlopen', detail: fmtKm(total - reps[reps.length - 1].to) + ' rustig naar huis' });
+    if (iv.reps > 1) steps.push({ label: 'Herstel', detail: fmtTime(restSec) + ' op ' + recText + ' (±' + fmtKm(restDist) + ')' });
+    const rest = total - reps[reps.length - 1].to;
+    steps.push({ label: 'Cooling-down', detail: fmtKm(rest) + ' (±' + fmtTime(rest * easySpeed) + ') op ' + easyText + (iv.cool && rest < coolDist * 0.8 ? ' · korter dan je ' + iv.cool + ' min' : '') });
   } else {
     // Poging 2: alles op het langste rechte stuk, heen en terug.
     mode = 'strook';
     const s = r.stretch, info = segInfo(r, s.from, s.to, wind);
-    const there = target(z, info), back = target(z, { grade: -info.grade, hw: -info.hw });
+    const there = repTarget(info), back = repTarget({ grade: -info.grade, hw: -info.hw });
     const fits = s.len >= repDist * 0.9;
-    steps.push({ label: 'Inlopen', detail: fmtKm(s.from) + ' naar het gele stuk' });
-    steps.push({ label: iv.reps + '× heen en weer', detail: (fits ? 'Elke herhaling ' : 'Herhaling past niet helemaal (' + fmtKm(repDist) + ' nodig, ' + fmtKm(s.len) + ' beschikbaar); keer kort om. ') + 'Even herhalingen terug.' });
+    steps.push({ label: 'Warming-up', detail: warmLine(s.from) + ', naar het gele stuk' + (iv.warm && s.from < warmDist * 0.8 ? '; loop eerst nog wat extra in' : '') });
+    steps.push({ label: iv.reps + '× heen en weer', detail: (fits ? 'Elke herhaling ' + fmtKm(repDist) + '. ' : 'Herhaling past niet helemaal (' + fmtKm(repDist) + ' nodig, ' + fmtKm(s.len) + ' beschikbaar); keer kort om. ') + 'Even herhalingen terug.' });
     steps.push({ label: 'Heen', detail: there.text + (wind ? ' · ' + windWord(info.hw) : '') });
     steps.push({ label: 'Terug', detail: back.text + (wind ? ' · ' + windWord(-info.hw) : '') });
-    steps.push({ label: 'Pauze', detail: fmtTime(restSec) + ' rustig, keer om' });
-    steps.push({ label: 'Uitlopen', detail: 'Rondje afmaken (' + fmtKm(total - s.to) + ')' });
+    if (iv.reps > 1) steps.push({ label: 'Herstel', detail: fmtTime(restSec) + ' op ' + recText + ', keer om' });
+    steps.push({ label: 'Cooling-down', detail: 'Rondje afmaken: ' + fmtKm(total - s.to) + ' op ' + easyText });
     marks.push({ from: s.from, to: s.to, label: 'Intervalstrook' });
   }
   if (wind && wind.speed >= 12) notes.push(run ? 'Loop op gevoel: tegen de wind in is een tragere tijd prima.' : 'Stuur op wattage, niet op snelheid: de km/u verschilt per richting.');
-  const label = iv.reps + '× ' + iv.value + ' ' + iv.unit + ' ' + z.name;
-  return { title: label, summary: mode === 'route' ? 'Elke herhaling op een stuk zonder stoplicht' : 'Alles op het gele stuk, heen en terug', steps, notes, marks };
+  const label = iv.reps + '× ' + iv.value + ' ' + iv.unit + (ownPace || ownWatt ? ' op eigen doel' : ' ' + z.name);
+  const time = needed > 0 ? Math.max(total, needed) : total;
+  return { title: label, summary: (mode === 'route' ? 'Elke herhaling op een stuk zonder stoplicht' : 'Alles op het gele stuk, heen en terug'), steps, notes, marks };
 }
+
 
 
 /* ---------- 8. UI ---------- */
@@ -858,6 +905,12 @@ function renderForm() {
     const iv = Object.assign({}, DEFAULT_IV[t.sport]);
     for (const [k, v] of Object.entries(t.intervals || {})) if (v != null) iv[k] = v;
     $('#ivReps').value = iv.reps; $('#ivVal').value = iv.value; $('#ivUnit').value = iv.unit; $('#ivRest').value = iv.rest;
+    $('#ivWarm').value = iv.warm; $('#ivCool').value = iv.cool; $('#ivTarget').value = iv.target || ''; $('#ivRecovery').value = iv.recovery || '';
+    const run = t.sport === 'run';
+    $('#lTarget').textContent = run ? 'Doeltempo (min/km)' : 'Doelvermogen (W)';
+    $('#lRecovery').textContent = run ? 'Hersteltempo (min/km)' : 'Herstelvermogen (W)';
+    $('#ivTarget').placeholder = run ? 'bijv. 4:20' : 'bijv. 280';
+    $('#ivRecovery').placeholder = run ? 'bijv. 6:30' : 'bijv. 140';
   }
   const box = $('#trainSummary');
   if (t.source !== 'formulier' || t.intervals) {
@@ -869,14 +922,15 @@ function renderForm() {
   Store.set('lastTraining', t);
 }
 
-function profileSvg(r, color) {
+function profileSvg(r, color, idx) {
   const W = 600, H = 90, p = r.profile, maxD = p[p.length - 1][0] || 1;
   const lo = r.eleMin, hi = Math.max(r.eleMax, lo + 30); // minimaal 30 m schaal, anders lijkt vlak land heuvelachtig
   const pts = p.map(([d, e]) => (d / maxD * W).toFixed(1) + ',' + (H - 8 - (e - lo) / (hi - lo) * (H - 20)).toFixed(1));
-  return '<svg class="prof" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Hoogteprofiel van ' + Math.round(lo) + ' tot ' + Math.round(r.eleMax) + ' meter">' +
+  return '<div class="pwrap"><svg class="prof" data-i="' + idx + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Hoogteprofiel van ' + Math.round(lo) + ' tot ' + Math.round(r.eleMax) + ' meter. Beweeg erover om de plek op de kaart te zien.">' +
     '<polygon points="0,' + H + ' ' + pts.join(' ') + ' ' + W + ',' + H + '" fill="' + color + '" fill-opacity=".15"/>' +
-    '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>' +
-    '<div class="mute" style="font-size:12px;display:flex;justify-content:space-between"><span>' + Math.round(lo) + ' m</span><span>hoogste punt ' + Math.round(r.eleMax) + ' m</span></div>';
+    '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+    '<line class="pcur" x1="0" x2="0" y1="0" y2="' + H + '" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" visibility="hidden"/></svg></div>' +
+    '<div class="mute" style="font-size:12px;display:flex;justify-content:space-between;gap:8px"><span>' + Math.round(lo) + ' m</span><span class="pread"></span><span>hoogste punt ' + Math.round(r.eleMax) + ' m</span></div>';
 }
 
 function compass(deg) {
@@ -891,7 +945,7 @@ function planHtml(p, open) {
 }
 function fmtDur(s) { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? h + 'u' + String(m).padStart(2, '0') : m + ' min'; }
 
-function renderResults() {
+function renderResults(fitAll) {
   const t = state.training, el = $('#results');
   if (!state.routes.length) return;
   const w = state.ctx && state.ctx.wind;
@@ -907,7 +961,7 @@ function renderResults() {
       '<div class="stats"><span><b>' + (r.distance / 1000).toFixed(1) + '</b> km</span><span><b>' + Math.round(r.ascent) + '</b> m klimmen</span>' +
       (s.unknown >= 0.95 ? '<span class="mute">ondergrond onbekend</span>' : '<span><b>' + Math.round(s.paved * 100) + '%</b> verhard' + (s.unknown > 0.25 ? ' <span class="mute">(' + Math.round(s.unknown * 100) + '% onbekend)</span>' : '') + '</span>') +
       (r.signals ? '<span><b>' + r.signals.length + '</b> ' + (r.signals.length === 1 ? 'stoplicht' : 'stoplichten') + '</span>' : '') + (t.sport !== 'run' ? '<span class="mute">± ' + fmtDur(r.duration) + '</span>' : '') + '</div>' +
-      profileSvg(r, c) +
+      profileSvg(r, c, i) +
       '<div class="surfbar" aria-hidden="true"><span style="width:' + (s.paved * (1 - s.unknown) * 100) + '%;background:' + c + '"></span><span style="width:' + (s.unpaved * (1 - s.unknown) * 100) + '%;background:#A16207"></span></div>' +
       (a.pros.length ? '<ul class="pc">' + a.pros.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
       (a.cons.length ? '<ul class="pc mute">' + a.cons.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
@@ -915,10 +969,10 @@ function renderResults() {
       '<div class="ract"><button class="ghost" data-gpx="' + i + '">Download GPX</button></div>' +
       '</div>';
   }).join('');
-  drawRoutes();
+  drawRoutes(fitAll);
 }
 
-function drawRoutes() {
+function drawRoutes(fitAll) {
   if (!map) return;
   layers.forEach((l) => map.removeLayer(l)); extras.forEach((l) => map.removeLayer(l)); layers = []; extras = [];
   state.routes.forEach((r, i) => {
@@ -948,7 +1002,36 @@ function drawRoutes() {
     extras.push(L.marker([r.coords[k][1], r.coords[k][0]], { interactive: false, icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11],
       html: '<svg width="22" height="22" viewBox="0 0 24 24" style="transform:rotate(' + deg + 'deg)"><circle cx="12" cy="12" r="11" fill="' + COLORS[state.selected] + '" stroke="#fff" stroke-width="2"/><path d="M12 6l5 8H7z" fill="#fff"/></svg>' }) }).addTo(map));
   }
-  map.fitBounds(layers[state.selected].getBounds(), { padding: [24, 24] });
+  if (fitAll) {
+    const b = layers[0].getBounds(); layers.forEach((l) => b.extend(l.getBounds()));
+    map.fitBounds(b, { padding: [24, 24] });
+  }
+}
+// Even oplichten van een route als je over het kaartje beweegt (zonder de selectie te veranderen)
+function preview(i) {
+  layers.forEach((l, k) => l.setStyle({ weight: k === i ? 7 : (k === state.selected ? 4 : 2), opacity: k === i ? 1 : 0.35 }));
+  if (layers[i]) layers[i].bringToFront();
+}
+function endPreview() {
+  layers.forEach((l, k) => l.setStyle({ weight: k === state.selected ? 6 : 3, opacity: k === state.selected ? 0.95 : 0.4 }));
+  if (layers[state.selected]) layers[state.selected].bringToFront();
+}
+let hoverDot = null;
+function profileHover(svg, clientX) {
+  const i = +svg.dataset.i, r = state.routes[i]; if (!r || !map) return;
+  const box = svg.getBoundingClientRect(), f = Math.max(0, Math.min(1, (clientX - box.left) / box.width));
+  const d = f * r.profile[r.profile.length - 1][0], p = pointAt(r, d);
+  const line = svg.querySelector('.pcur'); line.setAttribute('x1', f * 600); line.setAttribute('x2', f * 600); line.setAttribute('visibility', 'visible');
+  const read = svg.closest('.rcard').querySelector('.pread');
+  if (read) read.textContent = 'km ' + (d / 1000).toFixed(1).replace('.', ',') + (p[2] != null ? ' · ' + Math.round(p[2]) + ' m' : '');
+  if (!hoverDot) hoverDot = L.circleMarker([p[1], p[0]], { radius: 9, color: '#fff', weight: 3, fillColor: COLORS[i], fillOpacity: 1, interactive: false }).addTo(map);
+  else { hoverDot.setLatLng([p[1], p[0]]); hoverDot.setStyle({ fillColor: COLORS[i] }); }
+  hoverDot.bringToFront();
+}
+function profileLeave(svg) {
+  const line = svg.querySelector('.pcur'); if (line) line.setAttribute('visibility', 'hidden');
+  const read = svg.closest('.rcard') && svg.closest('.rcard').querySelector('.pread'); if (read) read.textContent = '';
+  if (hoverDot) { map.removeLayer(hoverDot); hoverDot = null; }
 }
 
 function pointAt(r, d) {
@@ -965,7 +1048,8 @@ function pathBetween(r, from, to) {
 function select(i) {
   state.selected = i;
   document.querySelectorAll('.rcard').forEach((c) => { c.setAttribute('aria-pressed', String(+c.dataset.i === i)); const d = c.querySelector('details'); if (d && +c.dataset.i === i) d.open = true; });
-  drawRoutes();
+  drawRoutes(false);
+  if (map && layers[i] && !map.getBounds().contains(layers[i].getBounds())) map.fitBounds(layers[i].getBounds(), { padding: [24, 24] });
 }
 
 function toGpx(r, name) {
@@ -1004,7 +1088,7 @@ async function go() {
     state.routes = scoreAndPick(cands, t);
     state.routes.forEach((r) => { r.advice = advise(r, state.routes, t, ctx); r.plan = buildPlan(r, t, ctx); });
     state.selected = 0;
-    renderResults();
+    renderResults(true);
     setStatus(cands.length + ' rondjes bekeken, dit zijn de beste ' + state.routes.length + '.' +
       (ctx.failed.length ? ' Kon ' + ctx.failed.join(' en ') + ' nu niet ophalen; dat telt deze keer niet mee.' : ''));
     if (window.innerWidth <= 860) $('#map').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1019,6 +1103,7 @@ document.querySelectorAll('.seg').forEach((g) => g.addEventListener('click', (e)
   state.training[g.dataset.key] = b.dataset.v;
   if (g.dataset.key === 'type' && b.dataset.v !== 'interval') state.training.intervals = null;
   if (g.dataset.key === 'type' && b.dataset.v === 'hills') state.training.hills = 'hilly';
+  if (g.dataset.key === 'sport' && state.training.intervals) { state.training.intervals.target = ''; state.training.intervals.recovery = ''; }
   if (g.dataset.key === 'sport') {
     const d = state.training.distanceKm;
     if (b.dataset.v !== 'run' && d < 20) state.training.distanceKm = 50;
@@ -1044,16 +1129,23 @@ $('#icsFile').addEventListener('change', async (e) => {
   const when = ev.date.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
   applyTraining(p, 'agenda', ev.title + ' (' + when + ')'); setStatus('');
 });
-['#ivReps', '#ivVal', '#ivUnit', '#ivRest'].forEach((id) => $(id).addEventListener('change', () => {
-  state.training.intervals = { reps: Math.max(1, +$('#ivReps').value || 1), value: Math.max(0.1, +$('#ivVal').value || 1), unit: $('#ivUnit').value, rest: Math.max(0, +$('#ivRest').value || 0) };
+['#ivReps', '#ivVal', '#ivUnit', '#ivRest', '#ivWarm', '#ivCool', '#ivTarget', '#ivRecovery'].forEach((id) => $(id).addEventListener('change', () => {
+  const num = (id, min) => { const v = parseFloat($(id).value); return isNaN(v) ? null : Math.max(min, v); };
+  state.training.intervals = { reps: num('#ivReps', 1) || 1, value: num('#ivVal', 0.1) || 1, unit: $('#ivUnit').value, rest: num('#ivRest', 0) ?? 0,
+    warm: num('#ivWarm', 0) ?? 0, cool: num('#ivCool', 0) ?? 0, target: $('#ivTarget').value.trim(), recovery: $('#ivRecovery').value.trim() };
   renderForm();
   if (state.routes.length && state.ctx) { state.routes.forEach((r) => { r.plan = buildPlan(r, state.training, state.ctx); }); renderResults(); }
 }));
+const res = $('#results');
+res.addEventListener('pointermove', (e) => { const svg = e.target.closest('.prof'); if (svg) profileHover(svg, e.clientX); });
+res.addEventListener('pointerout', (e) => { const svg = e.target.closest('.prof'); if (svg && !svg.contains(e.relatedTarget)) profileLeave(svg); });
+res.addEventListener('pointerover', (e) => { const c = e.target.closest('.rcard'); if (c && !c.contains(e.relatedTarget)) preview(+c.dataset.i); });
+res.addEventListener('pointerout', (e) => { const c = e.target.closest('.rcard'); if (c && !c.contains(e.relatedTarget)) endPreview(); });
 $('#btnLocate').addEventListener('click', locate);
 $('#btnGo').addEventListener('click', go);
 $('#results').addEventListener('click', (e) => {
   const g = e.target.closest('[data-gpx]'); if (g) { downloadGpx(+g.dataset.gpx); return; }
-  const s = e.target.closest('[data-sel]'); if (s) { select(+s.dataset.sel); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const s = e.target.closest('[data-sel]'); if (s) { select(+s.dataset.sel); if (window.innerWidth < 1100) $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const c = e.target.closest('.rcard'); if (c) select(+c.dataset.i);
 });
 $('#btnSettings').addEventListener('click', () => {
