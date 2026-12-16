@@ -3,7 +3,7 @@
    Licentie: GPL-3.0-or-later. Alle bestanden delen één globale scope en worden in vaste volgorde geladen (zie index.html). */
 
 /* ---------- 8. UI ---------- */
-const COLORS = ['#1D4ED8', '#C2410C', '#0F766E'];
+const COLORS = ['#1C4F9C', '#F08700', '#1F8A35'];
 const NAMES = ['Rondje A', 'Rondje B', 'Rondje C'];
 let map, startMarker, layers = [], extras = [];
 
@@ -47,7 +47,10 @@ function setStart(p, label, quiet) {
   }
   if (!map) return;
   if (startMarker) startMarker.setLatLng([p.lat, p.lng]);
-  else startMarker = L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#111827', fillOpacity: 1 }).addTo(map);
+  // Start = finish: geblokte finishvlag in een groene speld, zoals het logo van Van Start tot Finish
+  else startMarker = L.marker([p.lat, p.lng], { keyboard: false, title: 'Start en finish', zIndexOffset: 1000, icon: L.divIcon({ className: '', iconSize: [34, 42], iconAnchor: [17, 40],
+    html: '<svg width="34" height="42" viewBox="0 0 34 42" aria-hidden="true"><path d="M17 41S3 26 3 16a14 14 0 0 1 28 0c0 10-14 25-14 25z" fill="#1F8A35" stroke="#fff" stroke-width="2.5"/>' +
+      '<rect x="10" y="9" width="12" height="9" fill="#fff"/><path d="M10 9h3v3h-3zM16 9h3v3h-3zM13 12h3v3h-3zM19 12h3v3h-3zM10 15h3v3h-3zM16 15h3v3h-3z" fill="#15305F"/><path d="M10 9v14" stroke="#fff" stroke-width="2"/></svg>' }) }).addTo(map);
   if (!quiet || !layers.length) map.setView([p.lat, p.lng], Math.max(map.getZoom(), 13));
 }
 

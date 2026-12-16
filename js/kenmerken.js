@@ -60,17 +60,26 @@ const Enrichers = [
       if (i) r.cum.push(r.cum[i - 1] + haversine(r.coords[i - 1], c));
     }
   },
-  function surface(r) {
+  function surface(r, t) {
+    // Ondergrond per stuk, op afstand gemeten. Veldwegen en paden zonder bekende ondergrond tellen bij gravel
+    // als 'waarschijnlijk onverhard': in OpenStreetMap staat de ondergrond daar vaak niet ingevuld.
+    const wt = new Array(r.coords.length).fill(0);
+    for (const [i0, i1, v] of (r.extras.waytype && r.extras.waytype.values) || []) for (let i = i0; i < i1 && i < wt.length; i++) wt[i] = v;
+    const guess = t && t.sport === 'gravel';
     let paved = 0, unpaved = 0, unknown = 0;
-    for (const s of (r.extras.surface && r.extras.surface.summary) || []) {
-      if (PAVED.has(s.value)) paved += s.distance; else if (UNPAVED.has(s.value)) unpaved += s.distance; else unknown += s.distance;
+    r.surfSegs = [];
+    for (const [i0, i1, v] of (r.extras.surface && r.extras.surface.values) || []) {
+      let k = PAVED.has(v) ? 'p' : UNPAVED.has(v) ? 'u' : 'x';
+      if (k === 'x' && guess && (wt[i0] === 4 || wt[i0] === 5)) k = 'u';
+      const d = r.cum[Math.min(i1, r.cum.length - 1)] - r.cum[i0];
+      if (k === 'p') paved += d; else if (k === 'u') unpaved += d; else unknown += d;
+      r.surfSegs.push({ i0, i1, k });
     }
     const tot = paved + unpaved + unknown || 1, known = paved + unpaved;
     // Aandelen van het bekende deel; 'unknown' zegt hoeveel van de route geen ondergrond in OpenStreetMap heeft.
-    // Per stuk route: verhard (p), onverhard (u) of onbekend (x), met afstand vanaf de start
-    r.surfSegs = ((r.extras.surface && r.extras.surface.values) || []).map(([i0, i1, v]) => ({ i0, i1, k: PAVED.has(v) ? 'p' : UNPAVED.has(v) ? 'u' : 'x' }));
     r.surface = known ? { paved: paved / known, unpaved: unpaved / known, unknown: unknown / tot } : { paved: 0.5, unpaved: 0.5, unknown: 1 };
   },
+
   function elevation(r) {
     // Ruwe hoogtedata (90 m-raster) zit vol ruis: elk schokje telde als klimmen. Daarom gladstrijken en alleen echte stijgingen tellen.
     const raw = r.rawProfile || r.coords.map((c, i) => [r.cum[i], c[2] ?? 0]);

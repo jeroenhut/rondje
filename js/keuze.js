@@ -10,7 +10,7 @@ const Scorers = [
   { name: 'hoogte', weight: (t) => t.hills === 'any' ? 0 : 2, score: (r, t, all) => {
       const n = rel(all, (x) => x.ascent / (x.distance / 1000), r);
       return t.hills === 'hilly' ? n : 1 - n; } },
-  { name: 'ondergrond', weight: (t) => effSurface(t) === 'any' ? 0.5 : (t.sport === 'road' ? 3 : 2), score: (r, t) => {
+  { name: 'ondergrond', weight: (t) => effSurface(t) === 'any' ? 0.5 : (t.sport === 'road' ? 3 : t.sport === 'gravel' ? 5 : 2), score: (r, t) => {
       const e = effSurface(t);
       // gravel: een mix is prima, maar hoe meer onverhard hoe beter (tot ±70%)
       if (t.sport === 'gravel') return Math.min(1, r.surface.unpaved / 0.7);

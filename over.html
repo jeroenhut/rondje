@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Over Trainingsrondje</title>
 <meta name="description" content="Over Trainingsrondje: hoe de app hardloop- en fietsrondjes kiest, welke gegevens hij gebruikt en wat je ervan mag verwachten.">
-<meta name="theme-color" content="#1D4ED8">
+<meta name="theme-color" content="#15305F">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Trainingsrondje · van Start tot Finish">
 <meta property="og:title" content="Over Trainingsrondje – van Start tot Finish">
@@ -18,20 +18,23 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F4F6FB,#0B1220);--card:light-dark(#FFFFFF,#131C2E);--ink:light-dark(#111827,#E5EAF3);--mute:light-dark(#4B5563,#9AA6BA);--line:light-dark(#E2E6EE,#24304A);--blue:#1D4ED8;--blue2:light-dark(#DBE5FF,#1E2E5C)}
+:root{color-scheme:light dark;--bg:light-dark(#F4F6FB,#0B1220);--card:light-dark(#FFFFFF,#131C2E);--ink:light-dark(#111827,#E5EAF3);--mute:light-dark(#4B5563,#9AA6BA);--line:light-dark(#E2E6EE,#24304A);--blue:#1C4F9C;--blue2:light-dark(#DBE5FF,#1E2E5C)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.15;margin:0}
+h1,h2,h3{font-family:'Baloo 2',Inter,sans-serif;line-height:1.15;margin:0}
 a{color:var(--blue)}
 :focus-visible{outline:3px solid #60A5FA;outline-offset:2px}
-header{background:var(--blue);color:#fff}
+header{background:#15305F;color:#fff}
 .wrap{max-width:860px;margin:0 auto;padding:0 16px}
 header .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
 header a.home{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;flex:1}
 header .back{background:rgba(255,255,255,.15);color:#fff;text-decoration:none;border-radius:12px;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;font-size:15px}
-.hero{background:var(--blue);color:#fff;padding:24px 0 40px}
+.hero{background:#15305F;color:#fff;padding:24px 0 40px;position:relative}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,#F6D21E 0 26px,transparent 26px 44px) center/100% 2px no-repeat,#F08700}
+.hero h1,h2{font-family:'Baloo 2',Inter,sans-serif;font-weight:800}
+.steps li::before{background:#1F8A35}
 .hero h1{font-size:44px}
 .hero p{font-size:19px;max-width:640px;opacity:.92;margin:12px 0 0}
 main section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-top:16px}
@@ -42,7 +45,7 @@ ul,ol{margin:0 0 12px;padding-left:22px}
 li{margin-bottom:4px}
 .steps{list-style:none;padding:0;counter-reset:s;display:grid;gap:10px}
 .steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
-.steps li::before{content:counter(s);background:var(--blue);color:#fff;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-weight:600;font-family:'Space Grotesk',sans-serif}
+.steps li::before{content:counter(s);background:var(--blue);color:#fff;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-weight:600;font-family:'Baloo 2',sans-serif}
 .src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:640px){.src{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:34px}}
 .src div{background:var(--blue2);border-radius:12px;padding:12px 14px;font-size:15px}
@@ -56,8 +59,8 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
 <header>
   <div class="wrap">
     <a class="home" href="./">
-      <svg width="40" height="40" viewBox="0 0 112 112" aria-hidden="true"><rect width="112" height="112" rx="26" fill="#fff" fill-opacity=".14"/><path d="M56 96C56 96 28 66 28 46A28 28 0 0 1 84 46C84 66 56 96 56 96Z" fill="#fff"/><path d="M62.5 34.7A13 13 0 1 1 49.5 34.7" fill="none" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/><path d="M46.8 42L52.1 33.2L41.8 33.4" fill="none" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62.5" cy="34.7" r="5" fill="#F97316"/></svg>
-      <span style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;line-height:1.1">Trainingsrondje<br><span style="font-family:Inter,sans-serif;font-size:13px;font-weight:400;opacity:.85">van Start tot Finish</span></span>
+      <img src="assets/vstf-logo-klein.png" alt="" width="68" height="48" style="height:48px;width:auto">
+      <span style="font-family:'Baloo 2',sans-serif;font-size:26px;font-weight:700;line-height:1.1">Trainingsrondje<br><span style="font-family:Inter,sans-serif;font-size:13px;font-weight:400;opacity:.85">van Start tot Finish</span></span>
     </a>
     <a class="back" href="./">Naar de app</a>
   </div>

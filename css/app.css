@@ -4,7 +4,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0;line-height:1.1}
+h1,h2,h3{font-family:'Baloo 2',Inter,sans-serif;margin:0;line-height:1.1}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #60A5FA;outline-offset:2px}
@@ -24,7 +24,7 @@ header h1{font-size:28px;display:flex;align-items:center;gap:8px}
 .betabar button{margin-left:auto;background:transparent;border:0;color:inherit;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer;flex:none}
 .vstf{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:16px;text-decoration:none;color:inherit}
 .vstf:hover{border-color:var(--blue)}
-.vstf b{font-family:'Space Grotesk',sans-serif;font-size:17px;display:block}
+.vstf b{font-family:'Baloo 2',sans-serif;font-size:17px;display:block}
 .vstf .go{margin-left:auto;color:var(--blue);font-weight:600;white-space:nowrap}
 .iconbtn{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:12px;min-width:44px;height:44px;display:grid;place-items:center}
 
@@ -62,7 +62,7 @@ textarea{resize:vertical;min-height:64px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .theme{border:0;margin:0;padding:0 0 4px;display:flex;flex-direction:column;gap:14px}
 .theme+.theme{border-top:1px solid var(--line);padding-top:16px}
-.theme legend{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:700;padding:0;margin-bottom:12px}
+.theme legend{display:flex;align-items:center;gap:8px;font-family:'Baloo 2',sans-serif;font-size:19px;font-weight:700;padding:0;margin-bottom:12px}
 .ti{width:26px;height:26px;padding:4px;border-radius:8px;background:var(--blue2);color:var(--blue);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .bi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .li{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}
@@ -86,7 +86,7 @@ textarea{resize:vertical;min-height:64px}
     .dot{width:14px;height:14px;border-radius:50%;background:var(--rc);flex:none}
     .rhead h3{font-size:20px;flex:1}
     .stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
-    .stats b{font-size:17px;font-family:'Space Grotesk',sans-serif}
+    .stats b{font-size:17px;font-family:'Baloo 2',sans-serif}
     .pc{font-size:14px;margin:0;padding-left:18px}
     .prof{width:100%;height:90px;display:block}
     .sstrip{position:relative;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
@@ -107,7 +107,7 @@ textarea{resize:vertical;min-height:64px}
     .rchips button{display:flex;align-items:center;gap:6px;justify-content:center;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:14px;padding:4px 8px;flex-wrap:wrap}
     .rchips button[aria-pressed=true]{border-color:var(--rc);box-shadow:inset 0 0 0 1px var(--rc)}
     .rchips .dot{width:12px;height:12px;border-radius:50%;background:var(--rc)}
-    .rchips b{font-family:'Space Grotesk',sans-serif;font-size:16px}
+    .rchips b{font-family:'Baloo 2',sans-serif;font-size:16px}
     .rcard{scroll-margin-top:16px}
     .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:8px}
     .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
@@ -122,7 +122,7 @@ textarea{resize:vertical;min-height:64px}
     .pwrap{position:relative;cursor:crosshair}
     .pread{font-variant-numeric:tabular-nums}
     .wcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:15px}
-    .wbig{font-family:'Space Grotesk',sans-serif;font-size:26px}
+    .wbig{font-family:'Baloo 2',sans-serif;font-size:26px}
     .wrow{display:flex;gap:12px;align-items:center}
     .warn{border-radius:10px;padding:8px 12px;font-size:14px;border-left:0}
     .warn.red{background:light-dark(#FEE2E2,#4C1D1D);color:light-dark(#7F1D1D,#FECACA)}
@@ -215,4 +215,62 @@ dialog select{width:100%}
   .wcard{padding:12px;gap:8px;font-size:14px;border-radius:14px}
   .wbig{font-size:22px}
   .warn{font-size:13px;padding:6px 10px}
+}
+
+/* =====================================================================
+   Huisstijl Van Start tot Finish
+   Kleuren uit het logo: donkerblauw (rand), blauw, groen (start), rood (finish),
+   oranje weg met gele middenstreep. Koppen in Baloo 2 (rond en sportief, zoals het logo).
+   ===================================================================== */
+:root{
+  --navy:#15305F; --blue:#1C4F9C; --blue2:light-dark(#E4ECF9,#1A2E55);
+  --green:#1F8A35; --green2:light-dark(#E3F3E6,#173A22); --yellow:#F6D21E; --orange:#F08700; --red:#D93A2F;
+  --bg:light-dark(#F1F4F9,#0B1730); --card:light-dark(#FFFFFF,#12244A); --line:light-dark(#DDE4EF,#24396A);
+  --ink:light-dark(#12223F,#E8EEF8); --mute:light-dark(#4A5872,#A3B1CC);
+  --shadow:0 1px 2px rgba(21,48,95,.06),0 6px 20px -8px rgba(21,48,95,.18);
+}
+h1,h2,h3,.theme legend,.wbig,.rchips b{font-family:'Baloo 2',Inter,system-ui,sans-serif}
+/* Kop: donkerblauw met de weg uit het logo eronder */
+header{background:var(--navy);position:relative}
+header::after{content:"";display:block;height:8px;background:repeating-linear-gradient(90deg,var(--yellow) 0 26px,transparent 26px 44px) center/100% 2px no-repeat,var(--orange)}
+header .wrap{padding-top:10px;padding-bottom:10px}
+header h1{font-size:30px;font-weight:800;letter-spacing:.2px}
+.hlogo{display:block;flex:none;line-height:0}.hlogo img{height:58px;width:auto;display:block}
+.beta{background:var(--yellow);color:var(--navy);font-weight:800}
+.byline{color:var(--yellow);opacity:1;font-weight:600}
+.iconbtn{background:rgba(255,255,255,.12)}.iconbtn:hover{background:rgba(255,255,255,.22)}
+/* Kaarten: geen rand, wel zachte schaduw */
+.card,.rcard,.wcard,.vstf{border-color:transparent;box-shadow:var(--shadow)}
+.rcard[aria-pressed=true]{border-color:var(--rc)}
+.rhead h3{font-family:'Baloo 2',Inter,sans-serif;font-size:22px;font-weight:800}
+/* Thema's: elk een eigen kleur uit het logo */
+.theme:nth-of-type(1) .ti{background:var(--green2);color:var(--green)}
+.theme:nth-of-type(2) .ti{background:light-dark(#FFF1DD,#3A2A12);color:var(--orange)}
+.theme:nth-of-type(3) .ti{background:var(--blue2);color:var(--blue)}
+.theme:nth-of-type(4) .ti{background:light-dark(#ECEFF4,#22314F);color:var(--mute)}
+.theme legend{font-weight:800;font-size:21px}
+/* Keuzes: geselecteerd = donkerblauw */
+.seg button{border-color:var(--line);background:var(--card)}
+.seg button:hover{border-color:var(--blue)}
+.seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+/* Startknop: groen, zoals het startbord */
+.primary{background:var(--green);font-family:'Baloo 2',Inter,sans-serif;font-weight:800;font-size:19px;letter-spacing:.2px}
+.primary:hover{background:#1A7A2E}
+.ghost:hover{border-color:var(--blue);color:var(--blue)}
+.trainbox,.plan,.surfnote{background:var(--blue2)}
+.betabar{background:light-dark(#FFF8D6,#3A3212);border-color:light-dark(#F3DE7A,#7A6A1E);color:light-dark(#5B4A00,#F6E7A0)}
+/* Van Start tot Finish-blok onderaan */
+.vstf{background:var(--navy);color:#fff}
+.vstf .mute{color:#C9D5EE}.vstf .go{color:var(--yellow)}.vstf:hover{border-color:var(--yellow)}
+.vstf-img{width:96px;height:auto;flex:none}
+.rchips button[aria-pressed=true]{background:var(--card)}
+.tabs button[aria-selected=true]{color:var(--navy)}
+@media(max-width:600px){
+  header h1{font-size:22px}
+  .hlogo img{height:40px}
+  .vstf-img{width:64px}
+}
+@media(max-width:600px){
+  header .beta{display:none} /* de bètamelding staat er op de telefoon al onder */
+  .iconbtn[href]{padding:0 10px!important;font-size:14px!important}
 }

@@ -9,7 +9,9 @@ const BUILTIN_ORS_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImN
 const orsKey = () => Store.get('orsKey', '') || BUILTIN_ORS_KEY;
 async function orsRoundTrip(start, sport, lengthM, seed) {
   const key = orsKey();
-  const res = await fetch(ORS + SPORTS[sport].profile + '/geojson', {
+  // Gravel: afwisselend het fiets- en het mountainbikeprofiel, voor meer variatie in onverharde paden
+  const profile = sport === 'gravel' && seed % 2 ? 'cycling-mountain' : SPORTS[sport].profile;
+  const res = await fetch(ORS + profile + '/geojson', {
     method: 'POST',
     headers: { 'Authorization': key, 'Content-Type': 'application/json', 'Accept': 'application/geo+json' },
     body: JSON.stringify({
@@ -81,7 +83,7 @@ function trimSpurs(r) {
 // Vraagt meerdere kandidaten op en stelt de lengte één keer bij als die te veel afwijkt.
 async function getCandidates(start, t, onProgress) {
   const target = t.distanceKm * 1000;
-  const n = prefs().candidates;
+  const n = t.sport === 'gravel' ? Math.max(8, prefs().candidates) : prefs().candidates; // gravel: altijd ruimer zoeken
   const out = [];
   let done = 0, total = n;
   // Eén kandidaat: maximaal twee keer bijsturen op lengte (de routeplanner schiet er vaak naast).

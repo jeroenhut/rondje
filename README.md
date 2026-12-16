@@ -82,6 +82,7 @@ js/kenmerken.js   kenmerken per rondje (hoogte, ondergrond, wind, afslagen …)
 js/keuze.js       scores, kiezen, voor- en nadelen, trainingsplan
 js/ui.js          kaart, formulier, resultaten, GPX, delen, opstarten
 sw.js             service worker (offline, sneller laden)
+assets/           logo van Van Start tot Finish
 tests/            automatische tests met nepdata (Playwright + pytest)
 docs/             achtergrond en architectuur
 ```
@@ -108,5 +109,7 @@ Ideeën, fouten of verbeteringen zijn welkom: open een [issue](https://github.co
 ## Licentie
 
 [GNU General Public License v3.0](LICENSE) (GPL-3.0-or-later). Je mag de code gebruiken, aanpassen en delen; aangepaste versies die je verspreidt, moeten ook onder GPL-3.0 open source blijven.
+
+Het logo van Van Start tot Finish (`assets/`) valt niet onder de GPL; alle rechten voorbehouden. Gebruik het niet in afgeleide versies.
 
 Kaartdata © OpenStreetMap-bijdragers · routes © openrouteservice by HeiGIT · kaartstijl © CARTO.
