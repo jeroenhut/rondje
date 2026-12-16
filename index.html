@@ -38,6 +38,7 @@ header h1{font-size:28px;flex:1}
   <div class="wrap">
     <svg width="40" height="40" viewBox="0 0 112 112" aria-hidden="true"><rect width="112" height="112" rx="26" fill="#fff" fill-opacity=".14"/><path d="M56 96C56 96 28 66 28 46A28 28 0 0 1 84 46C84 66 56 96 56 96Z" fill="#fff"/><path d="M62.5 34.7A13 13 0 1 1 49.5 34.7" fill="none" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/><path d="M46.8 42L52.1 33.2L41.8 33.4" fill="none" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62.5" cy="34.7" r="5" fill="#F97316"/></svg>
     <h1>Rondje</h1>
+    <a class="iconbtn" href="over.html" style="text-decoration:none;padding:0 14px;font-weight:600;font-size:15px">Over</a>
     <button class="iconbtn" id="btnSettings" aria-label="Instellingen">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -62,6 +63,9 @@ textarea{resize:vertical;min-height:64px}
 .trainbox{background:var(--blue2);border-radius:12px;padding:10px 12px;font-size:14px}
 .ivrow{display:flex;gap:8px;align-items:center}.ivrow input,.ivrow select{width:auto;flex:1}
 .ivgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ivgrid label{font-size:13px;display:block;margin-bottom:3px}
+.adv-toggle{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;min-height:44px;cursor:pointer}
+.adv-toggle input{width:20px;height:20px;accent-color:var(--blue)}
+.advbox{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line);padding-top:12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 <main class="wrap">
@@ -155,6 +159,28 @@ textarea{resize:vertical;min-height:64px}
         </div>
       </div>
 
+      <div>
+        <label class="adv-toggle"><input type="checkbox" id="advToggle"> Geavanceerde opties</label>
+        <div id="advBox" class="advbox" hidden>
+          <div><span class="lbl" id="lWind">Start met wind tegen?</span>
+            <div class="seg" role="group" aria-labelledby="lWind" data-pref="windStart">
+              <button data-v="head" aria-pressed="false">Ja</button><button data-v="tail" aria-pressed="false">Nee, eerst mee</button><button data-v="any" aria-pressed="false">Maakt niet uit</button>
+            </div></div>
+          <div><label class="lbl" for="startTime">Vertrektijd</label>
+            <div class="row"><input type="time" id="startTime"><button class="ghost" id="btnNow" style="flex:none">Nu</button></div>
+            <p class="mute" style="font-size:13px;margin:4px 0 0">Voor wind, weer en kleding. Leeg is nu; een tijd die al voorbij is, wordt morgen.</p></div>
+          <div><span class="lbl" id="lFeel">Kledingadvies: ik heb het</span>
+            <div class="seg" role="group" aria-labelledby="lFeel" data-pref="feel">
+              <button data-v="cold" aria-pressed="false">Snel koud</button><button data-v="normal" aria-pressed="false">Normaal</button><button data-v="warm" aria-pressed="false">Snel warm</button>
+            </div></div>
+          <div><span class="lbl" id="lCand">Routes om te vergelijken</span>
+            <div class="seg" role="group" aria-labelledby="lCand" data-pref="candidates">
+              <button data-v="5" aria-pressed="false">5 (sneller)</button><button data-v="8" aria-pressed="false">8 (meer keus)</button>
+            </div></div>
+          <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="avoidRepeat"> Vermijd stukken die je twee keer doet</label>
+        </div>
+      </div>
+
       <button class="primary" id="btnGo">Zoek rondjes</button>
       <p class="mute" id="status" role="status" style="margin:0;font-size:14px"></p>
     </section>
@@ -192,6 +218,14 @@ textarea{resize:vertical;min-height:64px}
     }
     .pwrap{position:relative;cursor:crosshair}
     .pread{font-variant-numeric:tabular-nums}
+    .wcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:15px}
+    .wbig{font-family:'Space Grotesk',sans-serif;font-size:26px}
+    .wrow{display:flex;gap:12px;align-items:center}
+    .warn{border-radius:10px;padding:8px 12px;font-size:14px;border-left:0}
+    .warn.red{background:light-dark(#FEE2E2,#4C1D1D);color:light-dark(#7F1D1D,#FECACA)}
+    .warn.orange{background:light-dark(#FFEDD5,#4A2A12);color:light-dark(#7C2D12,#FED7AA)}
+    .warn.info{background:var(--blue2)}
+    .clothes summary{cursor:pointer}.clothes ul{margin:6px 0 0;padding-left:20px;font-size:14px}
     .windbar{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px;font-size:15px}
     </style>
     <section class="mapres" aria-label="Kaart en rondjes">
@@ -254,6 +288,11 @@ const Store = {
   get(k, d) { try { const v = localStorage.getItem('rondje.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('rondje.' + k, JSON.stringify(v)); } catch {} }
 };
+
+/* ---------- 1b. Geavanceerde opties ---------- */
+const PREF_DEFAULT = { show: false, windStart: 'head', startTime: '', feel: 'normal', candidates: 5, avoidRepeat: false };
+const prefs = () => Object.assign({}, PREF_DEFAULT, Store.get('prefs', {}));
+const setPref = (k, v) => { const p = prefs(); p[k] = v; Store.set('prefs', p); };
 
 /* ---------- 2. Training ---------- */
 const state = {
@@ -358,7 +397,7 @@ async function orsRoundTrip(start, sport, lengthM, seed) {
 // Vraagt meerdere kandidaten op en stelt de lengte één keer bij als die te veel afwijkt.
 async function getCandidates(start, t, onProgress) {
   const target = t.distanceKm * 1000;
-  const seeds = [1, 2, 3, 4, 5];
+  const seeds = Array.from({ length: prefs().candidates }, (_, i) => i + 1);
   const out = [];
   let done = 0;
   await Promise.all(seeds.map(async (seed, i) => {
@@ -381,12 +420,12 @@ async function getCandidates(start, t, onProgress) {
 /* ---------- 5a. Context: data die voor alle routes geldt ---------- */
 // Eén keer ophalen per zoekactie: stoplichten in het gebied (Overpass) en het weer (Open-Meteo).
 async function loadContext(cands, start) {
-  const ctx = { signals: null, wind: null, failed: [] };
+  const ctx = { signals: null, wind: null, weather: null, failed: [] };
   let s = 90, w = 180, n = -90, e = -180;
   for (const r of cands) for (const c of r.coords) { s = Math.min(s, c[1]); n = Math.max(n, c[1]); w = Math.min(w, c[0]); e = Math.max(e, c[0]); }
   await Promise.all([
     fetchSignals({ s, w, n, e }).then((v) => { ctx.signals = v; }).catch(() => ctx.failed.push('stoplichten')),
-    fetchWind(start).then((v) => { ctx.wind = v; }).catch(() => ctx.failed.push('wind'))
+    fetchWeather(start, startMoment()).then((v) => { ctx.wind = v.wind; ctx.weather = v.weather; }).catch(() => ctx.failed.push('weer'))
   ]);
   return ctx;
 }
@@ -430,13 +469,122 @@ function clusterPoints(pts, radiusM) {
   return out.map((c) => c.p);
 }
 
-async function fetchWind(p) {
+/* ---------- 5c. Weer (Open-Meteo): wind voor de route, kleding en waarschuwingen ---------- */
+// Vertrekmoment uit de geavanceerde opties (leeg = nu). Een tijd die al voorbij is, wordt morgen.
+function startMoment() {
+  const v = prefs().startTime;
+  const now = Date.now();
+  if (!v) return now;
+  const [h, m] = v.split(':').map(Number), d = new Date();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() < now - 15 * 60000) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+async function fetchWeather(p, startMs) {
   const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat.toFixed(3) + '&longitude=' + p.lng.toFixed(3) +
-    '&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&wind_speed_unit=kmh&timezone=auto';
+    '&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code' +
+    '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,dew_point_2m,snowfall' +
+    '&daily=sunrise,sunset&past_hours=6&forecast_hours=48&past_days=1&forecast_days=3&wind_speed_unit=kmh&timezone=auto&timeformat=unixtime';
   const res = await fetch(u);
   if (!res.ok) throw new Error('Open-Meteo ' + res.status);
-  const c = (await res.json()).current;
-  return { speed: c.wind_speed_10m, from: c.wind_direction_10m, gust: c.wind_gusts_10m, temp: c.temperature_2m };
+  const j = await res.json();
+  const H = j.hourly, start = startMs / 1000;
+  // Wind en temperatuur op het vertrekmoment (nu: actuele waarden)
+  let w;
+  if (Math.abs(start - Date.now() / 1000) < 1800) {
+    const c = j.current;
+    w = { speed: c.wind_speed_10m, from: c.wind_direction_10m, gust: c.wind_gusts_10m, temp: c.temperature_2m, feel: c.apparent_temperature };
+  } else {
+    let k = 0; for (let i = 0; i < H.time.length; i++) if (Math.abs(H.time[i] - start) < Math.abs(H.time[k] - start)) k = i;
+    w = { speed: H.wind_speed_10m[k], from: H.wind_direction_10m[k], gust: H.wind_gusts_10m[k], temp: H.temperature_2m[k], feel: H.apparent_temperature[k] };
+  }
+  return { wind: w, weather: { hourly: H, daily: j.daily, offset: j.utc_offset_seconds || 0, start } };
+}
+
+// Klok van de plek zelf (handig in het buitenland)
+const localClock = (unix, offset) => new Date((unix + offset) * 1000).toISOString().slice(11, 16);
+
+const CODE_TXT = { 0: 'helder', 1: 'vrijwel helder', 2: 'half bewolkt', 3: 'bewolkt', 45: 'mist', 48: 'mist met rijp', 51: 'lichte motregen', 53: 'motregen', 55: 'flinke motregen',
+  56: 'ijzel', 57: 'ijzel', 61: 'lichte regen', 63: 'regen', 65: 'zware regen', 66: 'ijzel', 67: 'ijzel', 71: 'lichte sneeuw', 73: 'sneeuw', 75: 'zware sneeuw', 77: 'motsneeuw',
+  80: 'buien', 81: 'buien', 82: 'zware buien', 85: 'sneeuwbuien', 86: 'zware sneeuwbuien', 95: 'onweer', 96: 'onweer met hagel', 99: 'onweer met hagel' };
+
+// Duur van de training (seconden), grof
+function estDuration(t, r) {
+  const a = athlete(), km = r ? r.distance / 1000 : t.distanceKm;
+  return t.sport === 'run' ? km * (a.thr || 300) * 1.2 : km / (t.sport === 'gravel' ? 21 : 26) * 3600;
+}
+
+function weatherAdvice(ctx, t, durSec) {
+  const W = ctx.weather; if (!W) return null;
+  const H = W.hourly, s = W.start, e = s + durSec;
+  const idx = [], past = [];
+  for (let i = 0; i < H.time.length; i++) {
+    if (H.time[i] >= s - 3599 && H.time[i] <= e) idx.push(i);
+    if (H.time[i] >= s - 6 * 3600 && H.time[i] < s) past.push(i);
+  }
+  if (!idx.length) return null;
+  const v = (k) => idx.map((i) => H[k][i]).filter((x) => x != null);
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const temps = v('temperature_2m'), feels = v('apparent_temperature'), probs = v('precipitation_probability'), prec = v('precipitation'),
+        gusts = v('wind_gusts_10m'), dews = v('dew_point_2m'), snow = v('snowfall'), codes = new Set(v('weather_code'));
+  const tMin = Math.min(...temps), tMax = Math.max(...temps), fMin = Math.min(...feels), fMax = Math.max(...feels);
+  const pMax = probs.length ? Math.max(...probs) : 0, mm = sum(prec), gMax = Math.max(...gusts);
+  const pastMm = sum(past.map((i) => H.precipitation[i] || 0));
+  const run = t.sport === 'run', p = prefs();
+  const warnings = [], clothes = [];
+  const has = (...c) => c.some((x) => codes.has(x));
+
+  // Waarschuwingen
+  if (has(56, 57, 66, 67)) warnings.push({ lvl: 'red', txt: 'IJzel verwacht: wegen en paden worden spiegelglad. Overweeg om binnen te trainen.' });
+  else if (tMin <= 1 && (pastMm > 0.1 || mm > 0 || Math.min(...dews) >= tMin - 1)) warnings.push({ lvl: 'red', txt: 'Kans op gladheid: temperatuur rond of onder nul' + (pastMm > 0.1 || mm > 0 ? ' en natte wegen' : ' en kans op rijp') + '. Pas op in bochten, op bruggen en fietspaden.' });
+  if (has(71, 73, 75, 77, 85, 86) || sum(snow) > 0) warnings.push({ lvl: 'orange', txt: 'Sneeuw verwacht (' + sum(snow).toFixed(1).replace('.', ',') + ' cm). Kies verharde, gestrooide wegen.' });
+  if (has(95, 96, 99)) warnings.push({ lvl: 'red', txt: 'Onweer verwacht tijdens je training. Blijf niet in het open veld; stel liever uit.' });
+  if (pMax >= 60 || mm >= 1) {
+    const first = idx.find((i) => (H.precipitation[i] || 0) > 0.1 || (H.precipitation_probability[i] || 0) >= 60);
+    warnings.push({ lvl: 'orange', txt: 'Regen waarschijnlijk (' + pMax + '% kans, ±' + mm.toFixed(1).replace('.', ',') + ' mm)' + (first != null ? ', vanaf ongeveer ' + localClock(H.time[first], W.offset) : '') + '.' });
+  } else if (pMax >= 30) warnings.push({ lvl: 'info', txt: 'Kleine kans op een bui (' + pMax + '%).' });
+  if (has(45, 48)) warnings.push({ lvl: 'orange', txt: 'Mist: slecht zicht. Draag iets opvallends' + (run ? '' : ' en zet je verlichting aan') + '.' });
+  if (fMax >= 27) warnings.push({ lvl: 'orange', txt: 'Warm (voelt als ' + Math.round(fMax) + ' °C): neem genoeg drinken mee en houd het tempo wat lager.' });
+  if (gMax >= (run ? 65 : 50)) warnings.push({ lvl: 'orange', txt: 'Harde windstoten tot ' + Math.round(gMax) + ' km/u.' + (run ? '' : ' Let op bij open stukken en bij het passeren van bomen.') });
+  // Donker
+  const D = W.daily;
+  if (D && D.sunset) {
+    const sets = D.sunset, rises = D.sunrise;
+    const dark = (x) => { for (let i = 0; i < sets.length; i++) if (x >= rises[i] && x <= sets[i]) return false; return true; };
+    if (dark(s) || dark(e) || dark((s + e) / 2)) {
+      const nextSet = sets.find((x) => x > s);
+      warnings.push({ lvl: 'info', txt: (dark(s) ? 'Het is donker bij vertrek' : 'Het wordt donker tijdens je training' + (nextSet ? ' (zon onder om ' + localClock(nextSet, W.offset) + ')' : '')) + '. ' + (run ? 'Draag reflecterende kleding of een lampje.' : 'Neem voor- en achterlicht mee.') });
+    }
+  }
+
+  // Kleding: gevoelstemperatuur, op de fiets kouder door je eigen snelheid, plus persoonlijke voorkeur
+  const offset = { cold: -3, normal: 0, warm: 3 }[p.feel] || 0;
+  const eff = fMin + offset - (run ? 0 : 4);
+  if (run) {
+    if (eff >= 18) clothes.push('Singlet of luchtig shirt', 'Korte broek', 'Pet en zonnebrand als de zon schijnt');
+    else if (eff >= 12) clothes.push('Shirt met korte mouwen', 'Korte broek');
+    else if (eff >= 7) clothes.push('Longsleeve', 'Korte broek of 3/4-tight');
+    else if (eff >= 2) clothes.push('Longsleeve met dun jack', 'Lange tight', 'Dunne handschoenen');
+    else if (eff >= -3) clothes.push('Thermoshirt met windjack', 'Lange tight', 'Handschoenen', 'Muts of buff');
+    else clothes.push('Thermoshirt, middenlaag en windjack', 'Winter-tight', 'Warme handschoenen', 'Muts en buff over je mond');
+  } else {
+    if (eff >= 20) clothes.push('Zomertenue: shirt met korte mouwen en koersbroek', 'Zonnebril en zonnebrand');
+    else if (eff >= 15) clothes.push('Korte mouwen en koersbroek', 'Armstukken in je achterzak');
+    else if (eff >= 10) clothes.push('Shirt met lange mouwen of armstukken', 'Knie- of beenstukken', 'Windvest');
+    else if (eff >= 5) clothes.push('Thermoshirt en windjack', 'Lange koersbroek', 'Lichte winterhandschoenen', 'Buff');
+    else if (eff >= 0) clothes.push('Winterjack met thermo-ondershirt', 'Lange thermo-koersbroek', 'Winterhandschoenen', 'Overschoenen', 'Muts onder je helm');
+    else clothes.push('Volledige winteruitrusting met extra laag', 'Dikke winterhandschoenen of lobsterhandschoenen', 'Overschoenen en muts', 'Overweeg binnen te trainen');
+  }
+  if (pMax >= 50 || mm >= 0.5) clothes.push(run ? 'Licht regenjack' : 'Regenjack en spatbord of overschoenen');
+  else if ((ctx.wind && ctx.wind.speed >= 25) && eff < 15 && !clothes.some((c) => /jack|vest/i.test(c))) clothes.push('Windvest of windjack');
+  if (tMax - tMin >= 6) clothes.push('Kleed je in laagjes: het wordt ' + (temps[temps.length - 1] > temps[0] ? 'warmer' : 'kouder') + ' tijdens je training');
+
+  const codeNow = H.weather_code[idx[0]];
+  return {
+    when: localClock(s, W.offset), temp: temps[0], feel: feels[0], tMin, tMax, pMax, mm, sky: CODE_TXT[codeNow] || '',
+    warnings, clothes, eff
+  };
 }
 
 /* ---------- 5b. Enrichers ---------- */
@@ -587,13 +735,17 @@ const Scorers = [
       return t.hills === 'hilly' ? n : 1 - n; } },
   { name: 'ondergrond', weight: (t) => t.surface === 'any' ? 0.5 : 2, score: (r, t) =>
       t.surface === 'unpaved' ? r.surface.unpaved : t.surface === 'paved' ? r.surface.paved : (t.sport === 'road' ? r.surface.paved : 0.5) },
-  { name: 'herhaling', weight: (t) => t.type === 'long' ? 1.5 : 0.5, score: (r) => 1 - Math.min(1, r.repeatShare * 2) },
+  { name: 'herhaling', weight: (t) => prefs().avoidRepeat ? 3 : (t.type === 'long' ? 1.5 : 0.5), score: (r) => 1 - Math.min(1, r.repeatShare * 2) },
   { name: 'stoplichten', weight: (t) => ({ interval: 3, easy: 1, long: 0.8, hills: 1 }[t.type]) * (t.sport === 'run' ? 1 : 1.3),
     score: (r, t, all) => r.signals ? 1 - rel(all, (x) => (x.signals ? x.signals.length : 0) / (x.distance / 1000), r) : 0.5 },
   { name: 'recht stuk', weight: (t) => t.type === 'interval' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.stretch.len, r) },
   { name: 'klim', weight: (t) => t.type === 'hills' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.climb ? x.climb.gain : 0, r) },
-  { name: 'wind', weight: (t) => t.sport === 'run' ? 0 : (t.type === 'long' ? 1.5 : 1),
-    score: (r, t, all) => r.wind ? rel(all, (x) => x.wind ? x.wind.first - x.wind.second : 0, r) : 0.5 }
+  { name: 'wind', weight: (t) => prefs().windStart === 'any' ? 0 : (t.sport === 'run' ? 0.7 : (t.type === 'long' ? 1.5 : 1)),
+    score: (r, t, all) => {
+      if (!r.wind) return 0.5;
+      const sign = prefs().windStart === 'tail' ? -1 : 1; // 'head' = eerst tegenwind, 'tail' = eerst wind mee
+      return rel(all, (x) => x.wind ? sign * (x.wind.first - x.wind.second) : 0, r);
+    } }
 ];
 
 function scoreAndPick(routes, t) {
@@ -647,9 +799,11 @@ function advise(r, all, t, ctx) {
   if (perKm <= avgPerKm * 0.8 || r.ascent < 15) (t.hills === 'hilly' ? cons : pros).push('Vlakste van de drie');
   else if (perKm >= avgPerKm * 1.2) (t.hills === 'flat' ? cons : pros).push('Meeste hoogtemeters (' + Math.round(r.ascent) + ' m)');
   // Wind (fiets)
-  if (r.wind && ctx.wind && t.sport !== 'run' && ctx.wind.speed >= 10) {
-    if (r.wind.first - r.wind.second > 3) pros.push('Eerst tegenwind, terug met de wind mee');
-    else if (r.wind.second - r.wind.first > 3) cons.push('Op de terugweg tegenwind');
+  const wp = prefs().windStart;
+  if (r.wind && ctx.wind && ctx.wind.speed >= 10 && (t.sport !== 'run' || wp !== 'any')) {
+    const d = r.wind.first - r.wind.second;
+    if (d > 3) (wp === 'tail' ? cons : pros).push('Eerst tegenwind, terug met de wind mee');
+    else if (d < -3) (wp === 'head' ? cons : pros).push('Eerst wind mee, terug tegenwind');
     else pros.push('Wind vooral van opzij, heen en terug ongeveer gelijk');
   }
   // Ondergrond
@@ -864,7 +1018,7 @@ let map, startMarker, layers = [], extras = [];
 function initMap() {
   if (!window.L) { $('#map').innerHTML = '<div class="empty mute">Kaart kon niet laden. Controleer je internet.</div>'; return; }
   map = L.map('map', { zoomControl: true }).setView([52.99, 6.56], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · routes © <a href="https://openrouteservice.org">openrouteservice</a> by HeiGIT' }).addTo(map);
   map.on('click', (e) => setStart({ lat: e.latlng.lat, lng: e.latlng.lng }, 'Gekozen op de kaart'));
   const last = Store.get('lastStart', null);
   if (last) setStart(last, 'Vorig startpunt', true);
@@ -892,9 +1046,15 @@ function locate() {
 
 function setStatus(t) { $('#status').textContent = t; }
 
+function renderPrefs() {
+  const p = prefs();
+  $('#advToggle').checked = p.show; $('#advBox').hidden = !p.show;
+  document.querySelectorAll('[data-pref]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(p[g.dataset.pref])))));
+  $('#startTime').value = p.startTime; $('#avoidRepeat').checked = p.avoidRepeat;
+}
 function renderForm() {
   const t = state.training;
-  document.querySelectorAll('.seg').forEach((g) => {
+  document.querySelectorAll('.seg[data-key]').forEach((g) => {
     const k = g.dataset.key;
     g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === t[k])));
   });
@@ -933,6 +1093,27 @@ function profileSvg(r, color, idx) {
     '<div class="mute" style="font-size:12px;display:flex;justify-content:space-between;gap:8px"><span>' + Math.round(lo) + ' m</span><span class="pread"></span><span>hoogste punt ' + Math.round(r.eleMax) + ' m</span></div>';
 }
 
+function weatherCard(t) {
+  const ctx = state.ctx || {}, w = ctx.wind;
+  if (!w) return '';
+  const r = state.routes[state.selected];
+  const adv = weatherAdvice(ctx, t, estDuration(t, r));
+  const wp = prefs().windStart;
+  const arrow = '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + (w.from + 180) + 'deg);flex:none"><path d="M12 3v18M12 3l-6 6M12 3l6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let h = '<div class="wcard">';
+  if (adv) {
+    h += '<div class="whead"><div><b class="wbig">' + Math.round(adv.temp) + ' °C</b> <span class="mute">voelt als ' + Math.round(adv.feel) + ' °C' + (adv.sky ? ' · ' + esc(adv.sky) : '') + '</span>' +
+      '<div class="mute" style="font-size:13px">Vertrek ' + adv.when + (prefs().startTime ? '' : ' (nu)') + ' · tijdens je training ' + Math.round(adv.tMin) + (Math.round(adv.tMax) !== Math.round(adv.tMin) ? '–' + Math.round(adv.tMax) : '') + ' °C, ' + adv.pMax + '% kans op neerslag</div></div></div>';
+  }
+  h += '<div class="wrow">' + arrow + '<div><b>Wind ' + Math.round(w.speed) + ' km/u uit het ' + compass(w.from) + '</b><br><span class="mute">vlagen ' + Math.round(w.gust) + ' km/u' +
+    (w.speed >= 10 && wp !== 'any' ? ' · rondjes met eerst ' + (wp === 'tail' ? 'wind mee' : 'tegenwind') + ' krijgen voorrang' : '') + '</span></div></div>';
+  if (adv) {
+    h += adv.warnings.map((x) => '<div class="warn ' + x.lvl + '">' + esc(x.txt) + '</div>').join('');
+    h += '<details class="clothes" open><summary><b>Wat trek je aan?</b> <span class="mute">(' + (t.sport === 'run' ? 'hardlopen' : 'fietsen') + ')</span></summary><ul>' + adv.clothes.map((c) => '<li>' + esc(c) + '</li>').join('') + '</ul>' +
+      '<p class="mute" style="font-size:12px;margin:4px 0 0">Gebaseerd op de gevoelstemperatuur' + (t.sport === 'run' ? '' : ', je eigen fietssnelheid') + ' en je voorkeur bij geavanceerde opties.</p></details>';
+  }
+  return h + '</div>';
+}
 function compass(deg) {
   return ['noorden', 'noordoosten', 'oosten', 'zuidoosten', 'zuiden', 'zuidwesten', 'westen', 'noordwesten'][Math.round(deg / 45) % 8];
 }
@@ -948,10 +1129,7 @@ function fmtDur(s) { const h = Math.floor(s / 3600), m = Math.round((s % 3600) /
 function renderResults(fitAll) {
   const t = state.training, el = $('#results');
   if (!state.routes.length) return;
-  const w = state.ctx && state.ctx.wind;
-  const windHtml = w ? '<div class="windbar"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + (w.from + 180) + 'deg)"><path d="M12 3v18M12 3l-6 6M12 3l6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-    '<div><b>Wind nu ' + Math.round(w.speed) + ' km/u uit het ' + compass(w.from) + '</b><br><span class="mute">vlagen ' + Math.round(w.gust) + ' km/u · ' + Math.round(w.temp) + ' °C' +
-    (t.sport !== 'run' && w.speed >= 10 ? ' · rondjes die eerst tegen de wind in gaan krijgen voorrang' : '') + '</span></div></div>' : '';
+  const windHtml = weatherCard(t);
   el.innerHTML = windHtml + state.routes.map((r, i) => {
     const a = r.advice, c = COLORS[i];
     const s = r.surface;
@@ -1098,7 +1276,7 @@ async function go() {
 }
 
 /* ---------- Events ---------- */
-document.querySelectorAll('.seg').forEach((g) => g.addEventListener('click', (e) => {
+document.querySelectorAll('.seg[data-key]').forEach((g) => g.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   state.training[g.dataset.key] = b.dataset.v;
   if (g.dataset.key === 'type' && b.dataset.v !== 'interval') state.training.intervals = null;
@@ -1136,6 +1314,15 @@ $('#icsFile').addEventListener('change', async (e) => {
   renderForm();
   if (state.routes.length && state.ctx) { state.routes.forEach((r) => { r.plan = buildPlan(r, state.training, state.ctx); }); renderResults(); }
 }));
+$('#advToggle').addEventListener('change', (e) => { setPref('show', e.target.checked); renderPrefs(); });
+document.querySelectorAll('[data-pref]').forEach((g) => g.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  setPref(g.dataset.pref, g.dataset.pref === 'candidates' ? +b.dataset.v : b.dataset.v); renderPrefs();
+  if (g.dataset.pref === 'feel' && state.routes.length) renderResults();
+}));
+$('#startTime').addEventListener('change', (e) => { setPref('startTime', e.target.value); });
+$('#btnNow').addEventListener('click', () => { setPref('startTime', ''); renderPrefs(); });
+$('#avoidRepeat').addEventListener('change', (e) => setPref('avoidRepeat', e.target.checked));
 const res = $('#results');
 res.addEventListener('pointermove', (e) => { const svg = e.target.closest('.prof'); if (svg) profileHover(svg, e.clientX); });
 res.addEventListener('pointerout', (e) => { const svg = e.target.closest('.prof'); if (svg && !svg.contains(e.relatedTarget)) profileLeave(svg); });
@@ -1159,9 +1346,10 @@ $('#btnSave').addEventListener('click', () => {
 });
 
 // Testhaakjes (alleen voor ontwikkeling)
-window.Rondje = { buildPlan, bikeSpeed, runPace, parseTrainingText, parseIcs, Enrichers, scoreAndPick, advise, toGpx, state, renderResults, clusterPoints, headwindHalves };
+window.Rondje = { weatherAdvice, prefs, buildPlan, bikeSpeed, runPace, parseTrainingText, parseIcs, Enrichers, scoreAndPick, advise, toGpx, state, renderResults, clusterPoints, headwindHalves };
 
 renderForm();
+renderPrefs();
 initMap();
 window.addEventListener('resize', () => map && map.invalidateSize());
 }

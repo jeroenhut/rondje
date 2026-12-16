@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Over Rondje</title>
+<meta name="description" content="Over Rondje: hoe de app hardloop- en fietsrondjes kiest, welke gegevens hij gebruikt en wat je ervan mag verwachten.">
+<meta name="theme-color" content="#1D4ED8">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6FB,#0B1220);--card:light-dark(#FFFFFF,#131C2E);--ink:light-dark(#111827,#E5EAF3);--mute:light-dark(#4B5563,#9AA6BA);--line:light-dark(#E2E6EE,#24304A);--blue:#1D4ED8;--blue2:light-dark(#DBE5FF,#1E2E5C)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.15;margin:0}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid #60A5FA;outline-offset:2px}
+header{background:var(--blue);color:#fff}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
+header a.home{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;flex:1}
+header .back{background:rgba(255,255,255,.15);color:#fff;text-decoration:none;border-radius:12px;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:600;font-size:15px}
+.hero{background:var(--blue);color:#fff;padding:24px 0 40px}
+.hero h1{font-size:44px}
+.hero p{font-size:19px;max-width:640px;opacity:.92;margin:12px 0 0}
+main section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-top:16px}
+main section:first-child{margin-top:-20px}
+h2{font-size:26px;margin-bottom:10px}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:22px}
+li{margin-bottom:4px}
+.steps{list-style:none;padding:0;counter-reset:s;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);background:var(--blue);color:#fff;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-weight:600;font-family:'Space Grotesk',sans-serif}
+.src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.src{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:34px}}
+.src div{background:var(--blue2);border-radius:12px;padding:12px 14px;font-size:15px}
+.src b{display:block;font-size:16px}
+.note{color:var(--mute);font-size:15px}
+footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="home" href="./">
+      <svg width="40" height="40" viewBox="0 0 112 112" aria-hidden="true"><rect width="112" height="112" rx="26" fill="#fff" fill-opacity=".14"/><path d="M56 96C56 96 28 66 28 46A28 28 0 0 1 84 46C84 66 56 96 56 96Z" fill="#fff"/><path d="M62.5 34.7A13 13 0 1 1 49.5 34.7" fill="none" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/><path d="M46.8 42L52.1 33.2L41.8 33.4" fill="none" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62.5" cy="34.7" r="5" fill="#F97316"/></svg>
+      <span style="font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700">Rondje</span>
+    </a>
+    <a class="back" href="./">Naar de app</a>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>Over Rondje</h1>
+    <p>Zeg hoe ver en wat voor training. Rondje zoekt vanaf waar je staat een rondje dat erbij past, waar ook ter wereld, en vertelt je waar en hoe hard je het doet.</p>
+  </div>
+</div>
+
+<main class="wrap">
+  <section>
+    <h2>Waarom Rondje?</h2>
+    <p>Een goede trainingsroute hangt af van wat je die dag gaat doen. Voor intervallen wil je een rustig, recht stuk zonder stoplichten, en saai mag. Voor een lange duurloop telt afwisseling meer. Op de racefiets wil je liefst met de wind mee naar huis. En in een stad die je niet kent, weet je dat allemaal niet.</p>
+    <p>Rondje combineert open kaart- en weerdata met een paar eenvoudige rekenmodellen, zodat je in een paar tikken een rondje hebt dat bij je training past, inclusief een plan, kledingadvies en een GPX voor je horloge of fietscomputer.</p>
+  </section>
+
+  <section>
+    <h2>Hoe het werkt</h2>
+    <ol class="steps">
+      <li><div><b>Jij kiest</b> sport, afstand en training, met knoppen of in gewone taal ("8 km, 3x5 min interval"). Een training uit je agenda (.ics) kan ook.</div></li>
+      <li><div><b>Rondje maakt kandidaten.</b> OpenRouteService plant 5 of 8 verschillende rondjes vanaf je startpunt, met hoogteprofiel en ondergrond.</div></li>
+      <li><div><b>Elke route wordt bekeken</b> op stoplichten, het langste stuk zonder stoplicht of scherpe bocht, de grootste klim, stukken die je twee keer doet en de wind op heen- en terugweg.</div></li>
+      <li><div><b>Scoren en kiezen.</b> Hoe zwaar elk punt telt, hangt af van je training. Bij intervallen wegen stoplichten en rechte stukken het zwaarst, bij klimmen de klim. De beste drie, die genoeg van elkaar verschillen, krijg je te zien.</div></li>
+      <li><div><b>Je plan.</b> Per rondje: waar je je herhalingen doet, met welk tempo of vermogen, aangepast voor wind en helling, plus warming-up, herstel en cooling-down.</div></li>
+      <li><div><b>Weer en kleding.</b> Op basis van de weersverwachting voor je vertrektijd krijg je kledingadvies en waarschuwingen voor regen, gladheid, sneeuw, onweer, hitte, harde wind en donker.</div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Waar de gegevens vandaan komen</h2>
+    <div class="src">
+      <div><b>OpenStreetMap</b>De kaart, wegen, paden, ondergrond en stoplichten, door vrijwilligers wereldwijd bijgehouden.</div>
+      <div><b>openrouteservice (HeiGIT)</b>Plant de rondjes en levert hoogtedata en ondergrond per stuk weg.</div>
+      <div><b>Overpass API</b>Zoekt de stoplichten in het gebied van je rondjes op in OpenStreetMap.</div>
+      <div><b>Open-Meteo</b>Actuele wind en de verwachting per uur: temperatuur, gevoelstemperatuur, neerslag, windstoten en zonsondergang.</div>
+    </div>
+    <p class="note" style="margin-top:12px">De kaart is gemaakt met Leaflet. Kaartdata © OpenStreetMap-bijdragers, routes © openrouteservice by HeiGIT.</p>
+  </section>
+
+  <section>
+    <h2>De rekenmodellen, eerlijk gezegd</h2>
+    <ul>
+      <li><b>Zones</b> komen uit je drempeltempo (hardlopen) of FTP (fietsen). Zonder die waarden rekent Rondje met 5:00/km of 200 W.</li>
+      <li><b>Fietssnelheid</b> wordt berekend uit je vermogen, gewicht, helling en tegenwind met een standaardmodel voor lucht- en rolweerstand van een gemiddelde racefiets.</li>
+      <li><b>Hardlooptempo</b> wordt voor helling en wind gecorrigeerd met vuistregels. Dat is een richtlijn: loop op gevoel als het hard waait.</li>
+      <li><b>Wind:</b> een rondje andersom lopen of rijden verandert niet waar de wind vandaan komt. Rondje kiest daarom rondjes waarvan het verste punt in de richting ligt die jij wilt.</li>
+      <li><b>Kledingadvies</b> gaat uit van de laagste gevoelstemperatuur tijdens je training. Op de fiets rekent Rondje een paar graden kouder door je eigen snelheid. Heb je het snel koud of warm, dan stel je dat in bij de geavanceerde opties.</li>
+      <li><b>Datakwaliteit:</b> stoplichten en ondergrond zijn zo goed als OpenStreetMap op die plek. In Nederland is dat meestal uitstekend, elders soms minder.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Privacy</h2>
+    <p>Rondje heeft geen account en geen server. Je instellingen (drempeltempo, FTP, gewicht, voorkeuren) staan alleen in je eigen browser. Om rondjes en weer op te halen, gaat je startpunt naar openrouteservice, Overpass en Open-Meteo; daar blijft het bij.</p>
+  </section>
+
+  <section>
+    <h2>Wie maakt dit?</h2>
+    <p>Rondje is een hobbyproject van Jeroen Hut, die zelf hardloopt en fietst en graag een route wilde die past bij de training van die dag. De app is gebouwd met hulp van Claude en groeit in fases: eerst rondjes met hoogteprofiel en GPX, daarna stoplichten en wind, daarna trainingsplannen, en nu weer en kleding.</p>
+    <p class="note">Ideeën of iets gevonden dat niet klopt? De broncode staat op <a href="https://github.com/jeroenhut/rondje">GitHub</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Rondje · gratis en zonder reclame · kaartdata © OpenStreetMap-bijdragers</div>
+</footer>
+</body>
+</html>
