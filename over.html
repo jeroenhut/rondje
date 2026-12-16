@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Over Rondje</title>
-<meta name="description" content="Over Rondje: hoe de app hardloop- en fietsrondjes kiest, welke gegevens hij gebruikt en wat je ervan mag verwachten.">
+<title>Over Trainingsrondje</title>
+<meta name="description" content="Over Trainingsrondje: hoe de app hardloop- en fietsrondjes kiest, welke gegevens hij gebruikt en wat je ervan mag verwachten.">
 <meta name="theme-color" content="#1D4ED8">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,7 +47,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
   <div class="wrap">
     <a class="home" href="./">
       <svg width="40" height="40" viewBox="0 0 112 112" aria-hidden="true"><rect width="112" height="112" rx="26" fill="#fff" fill-opacity=".14"/><path d="M56 96C56 96 28 66 28 46A28 28 0 0 1 84 46C84 66 56 96 56 96Z" fill="#fff"/><path d="M62.5 34.7A13 13 0 1 1 49.5 34.7" fill="none" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/><path d="M46.8 42L52.1 33.2L41.8 33.4" fill="none" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62.5" cy="34.7" r="5" fill="#F97316"/></svg>
-      <span style="font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700">Rondje</span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;line-height:1.1">Trainingsrondje<br><span style="font-family:Inter,sans-serif;font-size:13px;font-weight:400;opacity:.85">van Start tot Finish</span></span>
     </a>
     <a class="back" href="./">Naar de app</a>
   </div>
@@ -56,23 +56,24 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
 <div class="hero">
   <div class="wrap">
     <p style="margin:0 0 10px"><span style="background:#F97316;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700">bèta</span> &nbsp;een project van <a href="https://vanstarttotfinish.nl" style="color:#fff">Van Start tot Finish</a></p>
-    <h1>Over Rondje</h1>
-    <p>Zeg hoe ver en wat voor training. Rondje zoekt vanaf waar je staat een rondje dat erbij past, waar ook ter wereld, en vertelt je waar en hoe hard je het doet.</p>
+    <h1>Over Trainingsrondje</h1>
+    <p>Zeg hoe ver en wat voor training. Trainingsrondje zoekt vanaf waar je staat een rondje dat erbij past, waar ook ter wereld, en vertelt je waar en hoe hard je het doet.</p>
   </div>
 </div>
 
 <main class="wrap">
   <section>
-    <h2>Waarom Rondje?</h2>
+    <h2>Waarom Trainingsrondje?</h2>
+    <p><b>Van start tot finish, op dezelfde plek.</b> Een trainingsrondje begint en eindigt waar je staat. Vandaar de naam, en vandaar de link met Van Start tot Finish: hetzelfde idee van goed voorbereid op pad gaan, maar dan voor je training van vandaag.</p>
     <p>Een goede trainingsroute hangt af van wat je die dag gaat doen. Voor intervallen wil je een rustig, recht stuk zonder stoplichten, en saai mag. Voor een lange duurloop telt afwisseling meer. Op de racefiets wil je liefst met de wind mee naar huis. En in een stad die je niet kent, weet je dat allemaal niet.</p>
-    <p>Rondje combineert open kaart- en weerdata met een paar eenvoudige rekenmodellen, zodat je in een paar tikken een rondje hebt dat bij je training past, inclusief een plan, kledingadvies en een GPX voor je horloge of fietscomputer.</p>
+    <p>Trainingsrondje combineert open kaart- en weerdata met een paar eenvoudige rekenmodellen, zodat je in een paar tikken een rondje hebt dat bij je training past, inclusief een plan, kledingadvies en een GPX voor je horloge of fietscomputer.</p>
   </section>
 
   <section>
     <h2>Hoe het werkt</h2>
     <ol class="steps">
       <li><div><b>Jij kiest</b> sport, afstand en training, met knoppen of in gewone taal ("8 km, 3x5 min interval"). Een training uit je agenda (.ics) kan ook.</div></li>
-      <li><div><b>Rondje maakt kandidaten.</b> OpenRouteService plant 5 of 8 verschillende rondjes vanaf je startpunt, met hoogteprofiel en ondergrond.</div></li>
+      <li><div><b>Trainingsrondje maakt kandidaten.</b> OpenRouteService plant 5 of 8 verschillende rondjes vanaf je startpunt, met hoogteprofiel en ondergrond.</div></li>
       <li><div><b>Elke route wordt bekeken</b> op stoplichten, het langste stuk zonder stoplicht of scherpe bocht, de grootste klim, stukken die je twee keer doet en de wind op heen- en terugweg.</div></li>
       <li><div><b>Scoren en kiezen.</b> Hoe zwaar elk punt telt, hangt af van je training. Bij intervallen wegen stoplichten en rechte stukken het zwaarst, bij klimmen de klim. De beste drie, die genoeg van elkaar verschillen, krijg je te zien.</div></li>
       <li><div><b>Je plan.</b> Per rondje: waar je je herhalingen doet, met welk tempo of vermogen, aangepast voor wind en helling, plus warming-up, herstel en cooling-down.</div></li>
@@ -86,40 +87,40 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
       <div><b>OpenStreetMap</b>De kaart, wegen, paden, ondergrond en stoplichten, door vrijwilligers wereldwijd bijgehouden.</div>
       <div><b>openrouteservice (HeiGIT)</b>Plant de rondjes en levert hoogtedata en ondergrond per stuk weg.</div>
       <div><b>Overpass API</b>Zoekt de stoplichten in het gebied van je rondjes op in OpenStreetMap.</div>
-      <div><b>CARTO (optioneel)</b>Rustige kaartstijl als je een eigen, gratis CARTO-sleutel invult.</div>
+      <div><b>CARTO</b>De rustige kaartstijl (licht en donker) waar de routes op getekend worden.</div>
       <div><b>Photon (komoot)</b>Zoekt adressen en plaatsen op als je een andere startlocatie kiest.</div>
       <div><b>Open-Meteo</b>Actuele wind en de verwachting per uur: temperatuur, gevoelstemperatuur, neerslag, windstoten en zonsondergang.</div>
     </div>
-    <p class="note" style="margin-top:12px">De kaart is gemaakt met Leaflet. Kaartdata © OpenStreetMap-bijdragers, routes © openrouteservice by HeiGIT, kaartstijl (optioneel) © CARTO.</p>
+    <p class="note" style="margin-top:12px">De kaart is gemaakt met Leaflet. Kaartdata © OpenStreetMap-bijdragers, routes © openrouteservice by HeiGIT, kaartstijl © CARTO.</p>
   </section>
 
   <section>
     <h2>De rekenmodellen, eerlijk gezegd</h2>
     <ul>
-      <li><b>Zones</b> komen uit je drempeltempo (hardlopen) of FTP (fietsen). Zonder die waarden rekent Rondje met 5:00/km of 200 W.</li>
+      <li><b>Zones</b> komen uit je drempeltempo (hardlopen) of FTP (fietsen). Zonder die waarden rekent Trainingsrondje met 5:00/km of 200 W.</li>
       <li><b>Fietssnelheid</b> wordt berekend uit je vermogen, gewicht, helling en tegenwind met een standaardmodel voor lucht- en rolweerstand van een gemiddelde racefiets.</li>
       <li><b>Hardlooptempo</b> wordt voor helling en wind gecorrigeerd met vuistregels. Dat is een richtlijn: loop op gevoel als het hard waait.</li>
-      <li><b>Wind:</b> een rondje andersom lopen of rijden verandert niet waar de wind vandaan komt. Rondje kiest daarom rondjes waarvan het verste punt in de richting ligt die jij wilt.</li>
-      <li><b>Kledingadvies</b> gaat uit van de laagste gevoelstemperatuur tijdens je training. Op de fiets rekent Rondje een paar graden kouder door je eigen snelheid. Heb je het snel koud of warm, dan stel je dat in bij de geavanceerde opties.</li>
-      <li><b>Kaart:</b> zonder eigen sleutel gebruikt Rondje de standaard OpenStreetMap-kaart, iets rustiger gemaakt. Met een gratis CARTO-sleutel (in de instellingen) krijg je de kaartstijl van CARTO.</li>
+      <li><b>Wind:</b> een rondje andersom lopen of rijden verandert niet waar de wind vandaan komt. Trainingsrondje kiest daarom rondjes waarvan het verste punt in de richting ligt die jij wilt.</li>
+      <li><b>Kledingadvies</b> gaat uit van de laagste gevoelstemperatuur tijdens je training. Op de fiets rekent Trainingsrondje een paar graden kouder door je eigen snelheid. Heb je het snel koud of warm, dan stel je dat in bij de geavanceerde opties.</li>
+      <li><b>Kaart:</b> de kaartstijl komt van CARTO. Lukt dat niet, dan valt de app terug op een rustiger gemaakte OpenStreetMap-kaart.</li>
       <li><b>Datakwaliteit:</b> stoplichten en ondergrond zijn zo goed als OpenStreetMap op die plek. In Nederland is dat meestal uitstekend, elders soms minder.</li>
     </ul>
   </section>
 
   <section>
     <h2>Bèta: nog in ontwikkeling</h2>
-    <p>Rondje is nieuw en wordt in kleine stappen beter. Dat betekent dat er soms iets mis kan gaan: een route die net niet loopt waar je wilt, een stoplicht dat ontbreekt, of een gratis databron die even niet bereikbaar is. Kijk je route dus altijd zelf even na, zeker in het donker, bij gladheid of op onbekend terrein.</p>
+    <p>Trainingsrondje is nieuw en wordt in kleine stappen beter. Dat betekent dat er soms iets mis kan gaan: een route die net niet loopt waar je wilt, een stoplicht dat ontbreekt, of een gratis databron die even niet bereikbaar is. Kijk je route dus altijd zelf even na, zeker in het donker, bij gladheid of op onbekend terrein.</p>
     <p>Feedback is heel welkom. Laat het weten via <a href="https://vanstarttotfinish.nl">vanstarttotfinish.nl</a>.</p>
   </section>
 
   <section>
     <h2>Privacy</h2>
-    <p>Rondje heeft geen account en geen server. Je instellingen (drempeltempo, FTP, gewicht, voorkeuren) staan alleen in je eigen browser. Om rondjes en weer op te halen, gaat je startpunt naar openrouteservice, Overpass en Open-Meteo; daar blijft het bij.</p>
+    <p>Trainingsrondje heeft geen account en geen server. Je instellingen (drempeltempo, FTP, gewicht, voorkeuren) staan alleen in je eigen browser. Om rondjes en weer op te halen, gaat je startpunt naar openrouteservice, Overpass en Open-Meteo; daar blijft het bij.</p>
   </section>
 
   <section id="van-start-tot-finish">
     <h2>Familie: Van Start tot Finish</h2>
-    <p>Rondje is het trainingsbroertje van <a href="https://vanstarttotfinish.nl">Van Start tot Finish</a>, het YouTube-kanaal en de website van dezelfde maker. Waar Rondje je helpt aan een goed rondje voor de training van vandaag, helpt Van Start tot Finish je voorbereiden op één specifieke wedstrijd.</p>
+    <p>Trainingsrondje is het trainingsbroertje van <a href="https://vanstarttotfinish.nl">Van Start tot Finish</a>, het YouTube-kanaal en de website van dezelfde maker. Waar Trainingsrondje je helpt aan een goed rondje voor de training van vandaag, helpt Van Start tot Finish je voorbereiden op één specifieke wedstrijd.</p>
     <p>Officiële race-informatie laat vaak veel open. Van Start tot Finish vult dat gat met parcoursverkenningen die objectief, grondig en praktisch zijn, opgebouwd uit drie dingen:</p>
     <div class="src">
       <div><b>Harde data</b>Hoogtemeters, ondergrond, verzorgingsposten en de stukken waar wind of hitte je parten speelt.</div>
@@ -127,18 +128,18 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
       <div style="grid-column:1/-1"><b>Tactisch advies per kilometer</b>Waar je tempo kunt maken, waar je energie spaart en hoe je je race indeelt.</div>
     </div>
     <p style="margin-top:12px">De video's laten de verkenning zien; op de website staan de GPX-bestanden en datatabellen. Voor beginners, ervaren marathonlopers en snelle wedstrijdlopers, in een persoonlijke en analytische toon zonder marketingpraat.</p>
-    <p>Die aanpak zit ook in Rondje: hoogtemeters, ondergrond, wind en stoplichten tellen mee, en het plan vertelt je per stuk hoe hard en waarom. Bereid je je voor op een wedstrijd? Kijk dan of jouw race op <a href="https://vanstarttotfinish.nl">vanstarttotfinish.nl</a> staat.</p>
+    <p>Die aanpak zit ook in Trainingsrondje: hoogtemeters, ondergrond, wind en stoplichten tellen mee, en het plan vertelt je per stuk hoe hard en waarom. Bereid je je voor op een wedstrijd? Kijk dan of jouw race op <a href="https://vanstarttotfinish.nl">vanstarttotfinish.nl</a> staat.</p>
   </section>
 
   <section>
     <h2>Wie maakt dit?</h2>
-    <p>Rondje is een hobbyproject van Jeroen Hut, maker van <a href="https://vanstarttotfinish.nl">Van Start tot Finish</a>. Hij loopt en fietst zelf en wilde een route die past bij de training van die dag. De app is gebouwd met hulp van Claude en groeit in fases: eerst rondjes met hoogteprofiel en GPX, daarna stoplichten en wind, daarna trainingsplannen, en nu weer en kleding.</p>
+    <p>Trainingsrondje is een hobbyproject van Jeroen Hut, maker van <a href="https://vanstarttotfinish.nl">Van Start tot Finish</a>. Hij loopt en fietst zelf en wilde een route die past bij de training van die dag. De app is gebouwd met hulp van Claude en groeit in fases: eerst rondjes met hoogteprofiel en GPX, daarna stoplichten en wind, daarna trainingsplannen, en nu weer en kleding.</p>
     <p class="note">Ideeën of iets gevonden dat niet klopt? De broncode staat op <a href="https://github.com/jeroenhut/rondje">GitHub</a>.</p>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">Rondje · gratis en zonder reclame · van de maker van <a href="https://vanstarttotfinish.nl">Van Start tot Finish</a> · kaartdata © OpenStreetMap-bijdragers</div>
+  <div class="wrap">Trainingsrondje · gratis en zonder reclame · van de maker van <a href="https://vanstarttotfinish.nl">Van Start tot Finish</a> · kaartdata © OpenStreetMap-bijdragers</div>
 </footer>
 </body>
 </html>

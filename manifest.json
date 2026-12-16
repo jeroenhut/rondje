@@ -1,6 +1,6 @@
 {
-  "name": "Rondje",
-  "short_name": "Rondje",
+  "name": "Trainingsrondje · van Start tot Finish",
+  "short_name": "Trainingsrondje",
   "description": "Hardloop- en fietsrondjes vanaf je locatie, passend bij je training.",
   "start_url": "./",
   "display": "standalone",
