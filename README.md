@@ -88,6 +88,10 @@ tests/            automatische tests met nepdata (Playwright + pytest)
 docs/             achtergrond en architectuur
 ```
 
+## Nieuwe versie uitbrengen
+
+Verhoog na een wijziging het versienummer achter de css- en js-bestanden in `index.html` (`?v=…`) en `CACHE` in `sw.js`. Dan krijgen bezoekers meteen de nieuwe bestanden in plaats van een bewaarde oude versie.
+
 ## Testen
 
 ```bash
