@@ -346,6 +346,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div class="pane" id="pane-run" role="tabpanel" aria-labelledby="tab-run">
       <div><label class="lbl" for="thrPace">Drempeltempo (min/km)</label><input type="text" id="thrPace" placeholder="4:45" inputmode="decimal">
         <p class="mute hint">Het tempo dat je ongeveer een uur volhoudt. Hieruit komen je zones en het tempo per interval.</p></div>
+      <div class="proflink"><button type="button" class="ghost" data-proflink><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg>Kopieer profiel-link</button>
+        <p class="mute hint">Je waarden blijven op dit apparaat bewaard. Met de profiel-link (bijv. als bladwijzer) zet je ze in één tik terug, ook op een ander apparaat.</p></div>
     </div>
 
     <div class="pane" id="pane-bike" role="tabpanel" aria-labelledby="tab-bike" hidden>
@@ -354,6 +356,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
         <div style="flex:1"><label class="lbl" for="kg">Gewicht (kg)</label><input type="number" id="kg" placeholder="75" inputmode="decimal"></div>
       </div>
       <p class="mute hint">Met FTP en gewicht rekent Trainingsrondje wattages en je verwachte snelheid uit, inclusief wind en hellingen.</p>
+      <div class="proflink"><button type="button" class="ghost" data-proflink><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg>Kopieer profiel-link</button></div>
     </div>
 
     <div class="pane" id="pane-src" role="tabpanel" aria-labelledby="tab-src" hidden>
@@ -478,10 +481,35 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- 1. Store ---------- */
+// Profielwaarden staan dubbel: in localStorage én als cookie (1 jaar), zodat ze blijven staan als de browser één van de twee opruimt.
+const COOKIE_KEYS = new Set(['thrPace', 'ftp', 'kg', 'src', 'prefs']);
+const cookieGet = (k) => { const m = document.cookie.match(new RegExp('(?:^|; )rondje_' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; };
+const cookieSet = (k, v) => { try { document.cookie = 'rondje_' + k + '=' + encodeURIComponent(v) + '; max-age=31536000; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch {} };
 const Store = {
-  get(k, d) { try { const v = localStorage.getItem('rondje.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('rondje.' + k, JSON.stringify(v)); } catch {} }
+  get(k, d) {
+    let v = null;
+    try { v = localStorage.getItem('rondje.' + k); } catch {}
+    if (v === null && COOKIE_KEYS.has(k)) { v = cookieGet(k); if (v !== null) try { localStorage.setItem('rondje.' + k, v); } catch {} }
+    if (v === null) return d;
+    try { return JSON.parse(v); } catch { return d; }
+  },
+  set(k, v) {
+    const j = JSON.stringify(v);
+    try { localStorage.setItem('rondje.' + k, j); } catch {}
+    if (COOKIE_KEYS.has(k)) cookieSet(k, j);
+  }
 };
+// Vraag de browser om de opslag niet automatisch op te ruimen (waar ondersteund)
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+// Profiel-link: #profiel=4:30,265,78 zet drempeltempo, FTP en gewicht in één keer
+(() => {
+  const m = location.hash.match(/^#profiel=([^,]*),([^,]*),([^,&]*)/);
+  if (!m) return;
+  const [, p, f, k] = m.map(decodeURIComponent);
+  if (p) Store.set('thrPace', p); if (f) Store.set('ftp', f); if (k) Store.set('kg', k);
+  history.replaceState(null, '', location.pathname + location.search);
+  window.__profileLoaded = true;
+})();
 
 /* ---------- 1b. Geavanceerde opties ---------- */
 const PREF_DEFAULT = { show: false, signals: false, windStart: 'head', startTime: '', feel: 'normal', candidates: 5, avoidRepeat: false };
@@ -1908,6 +1936,13 @@ $('#results').addEventListener('click', (e) => {
   const s = e.target.closest('[data-sel]'); if (s) { select(+s.dataset.sel); if (window.innerWidth < 1100) $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const c = e.target.closest('.rcard'); if (c) select(+c.dataset.i);
 });
+document.querySelectorAll('[data-proflink]').forEach((b) => b.addEventListener('click', async () => {
+  const v = (id) => encodeURIComponent($(id).value.trim());
+  const url = location.origin + location.pathname + '#profiel=' + v('#thrPace') + ',' + v('#ftp') + ',' + v('#kg');
+  try { await navigator.clipboard.writeText(url); b.lastChild.textContent = 'Gekopieerd!'; }
+  catch { window.prompt('Kopieer deze link:', url); }
+  setTimeout(() => { b.lastChild.textContent = 'Kopieer profiel-link'; }, 2500);
+}));
 function showTab(id) {
   ['run', 'bike', 'src'].forEach((k) => { const on = k === id; $('#tab-' + k).setAttribute('aria-selected', String(on)); $('#tab-' + k).tabIndex = on ? 0 : -1; $('#pane-' + k).hidden = !on; });
 }
@@ -1937,6 +1972,7 @@ window.Rondje = { smoothProfile, weatherAdvice, prefs, buildPlan, bikeSpeed, run
 
 if (Date.now() - (Store.get('betaClosed', 0) || 0) < 14 * 864e5) $('#betaBar').hidden = true;
 $('#betaClose').addEventListener('click', () => { $('#betaBar').hidden = true; Store.set('betaClosed', Date.now()); });
+if (window.__profileLoaded) setTimeout(() => setStatus('Je profiel (drempeltempo, FTP en gewicht) is geladen.'), 0);
 renderForm();
 renderPrefs();
 setRouteFold(window.innerWidth > 600); // op de telefoon ingeklapt, met samenvatting
