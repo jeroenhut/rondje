@@ -96,7 +96,6 @@ function advise(r, all, t, ctx) {
   if (t.sport !== 'run' && r.cycleway > 0.4) pros.push(Math.round(r.cycleway * 100) + '% over fietspaden');
   if (r.green != null && r.green >= 7) pros.push('Veel groen onderweg');
   if (r.noise != null && r.noise <= 3) pros.push('Rustig: weinig verkeerslawaai');
-  if (r.spurs) pros.push('Heen-en-weertje van ' + fmtKm(r.spurs) + ' eruit gehaald');
   // Hoogtemeters
   if (perKm <= avgPerKm * 0.8 || r.ascent < 15) (t.hills === 'hilly' ? cons : pros).push('Vlakste van de drie');
   else if (perKm >= avgPerKm * 1.2) (t.hills === 'flat' ? cons : pros).push('Meeste hoogtemeters (' + Math.round(r.ascent) + ' m)');

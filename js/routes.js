@@ -50,34 +50,58 @@ async function orsRoundTrip(start, sport, lengthM, seed, via) {
 // Rondjes van de routeplanner bevatten soms een doodlopend heen-en-weertje of een mini-lusje
 // (bijvoorbeeld 50 m een straatje in en weer terug). Die knippen we eruit: komt de route binnen
 // 300 m terug op exact hetzelfde punt, dan valt alles daartussen weg.
+// Haalt keerpunten uit een rondje: stukken waar de route omkeert en over dezelfde weg terugkomt.
+// Werkt op afstand (niet op precies dezelfde punten), zodat ook keerpunten met wat verschoven punten of een
+// gescheiden rijbaan eruit gaan. Een echt heen-en-terugrondje (meer dan 40% van de lengte) blijft staan.
 function trimSpurs(r) {
-  const LIMIT = 300, key = (c) => c[0].toFixed(6) + ',' + c[1].toFixed(6);
-  const kept = [], keptCum = [], keptIdx = [], seen = new Map();
   let removed = 0;
-  r.coords.forEach((c, i) => {
-    const k = key(c), d = kept.length ? keptCum[keptCum.length - 1] + haversine(kept[kept.length - 1], c) : 0;
-    const p = seen.get(k);
-    if (p != null && p < kept.length && d - keptCum[p] > 0 && d - keptCum[p] <= LIMIT && i < r.coords.length - 1) {
-      removed += d - keptCum[p];
-      for (let q = p + 1; q < kept.length; q++) seen.delete(key(kept[q]));
-      kept.length = keptCum.length = keptIdx.length = p + 1;
-      keptIdx[p] = keptIdx[p]; // zelfde punt blijft
-      return;
+  for (let pass = 0; pass < 4; pass++) {
+    const c = r.coords, n = c.length;
+    if (n < 5) break;
+    const cum = [0];
+    for (let i = 1; i < n; i++) cum.push(cum[i - 1] + haversine(c[i - 1], c[i]));
+    const total = cum[n - 1];
+    const at = (d) => { // punt op afstand d langs de route
+      d = Math.max(0, Math.min(total, d));
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; }
+      const f = cum[hi] > cum[lo] ? (d - cum[lo]) / (cum[hi] - cum[lo]) : 0;
+      return [c[lo][0] + (c[hi][0] - c[lo][0]) * f, c[lo][1] + (c[hi][1] - c[lo][1]) * f];
+    };
+    const bear = (p, q) => Math.atan2((q[0] - p[0]) * Math.cos(p[1] * Math.PI / 180), q[1] - p[1]);
+    const cuts = [];
+    let i = 1;
+    while (i < n - 1) {
+      const d = cum[i];
+      if (d < 25 || total - d < 25) { i++; continue; }
+      let turn = Math.abs(bear(at(d - 25), c[i]) - bear(c[i], at(d + 25)));
+      if (turn > Math.PI) turn = 2 * Math.PI - turn;
+      if (turn < 2.6) { i++; continue; }           // minder dan ~150 graden: gewone bocht
+      let sMax = 25;                                 // hoe ver loopt het terug over dezelfde weg?
+      for (let s2 = 35; d - s2 > 0 && d + s2 < total; s2 += 10) {
+        if (haversine(at(d - s2), at(d + s2)) > 40) break;
+        sMax = s2;
+      }
+      if (2 * sMax > 0.4 * total) { i++; continue; }
+      cuts.push([d - sMax, d + sMax]);
+      while (i < n - 1 && cum[i] <= d + sMax) i++;
     }
-    seen.set(k, kept.length); kept.push(c); keptCum.push(d); keptIdx.push(i);
-  });
-  if (!removed) { r.spurs = 0; return r; }
-  // Oude puntnummers omzetten naar nieuwe (voor ondergrond, wegtype en afslagen)
-  const map = new Array(r.coords.length).fill(-1);
-  keptIdx.forEach((old, n) => { map[old] = n; });
-  const fwd = (i) => { for (let j = i; j < map.length; j++) if (map[j] >= 0) return map[j]; return kept.length - 1; };
-  for (const ex of Object.values(r.extras)) if (ex && ex.values) {
-    ex.values = ex.values.map(([a, b, v]) => [fwd(a), fwd(b), v]).filter(([a, b]) => b > a);
+    if (!cuts.length) break;
+    // Punten binnen de stukken weghalen; begin en eind van elk stuk worden aan elkaar geknoopt
+    const keep = c.map((_, k) => !cuts.some(([x, y]) => cum[k] > x && cum[k] < y));
+    const map = new Array(n).fill(-1), kept = [];
+    c.forEach((p, k) => { if (keep[k]) { map[k] = kept.length; kept.push(p); } });
+    const fwd = (k) => { for (let j = k; j < n; j++) if (map[j] >= 0) return map[j]; return kept.length - 1; };
+    for (const ex of Object.values(r.extras || {})) if (ex && ex.values) {
+      ex.values = ex.values.map(([x, y, v]) => [fwd(x), fwd(y), v]).filter(([x, y]) => y > x);
+    }
+    r.steps = (r.steps || []).filter((st) => map[st.i] >= 0 && !/^Keer om/.test(st.text || '')).map((st) => Object.assign({}, st, { i: map[st.i] }));
+    let nt = 0; for (let k = 1; k < kept.length; k++) nt += haversine(kept[k - 1], kept[k]);
+    removed += total - nt;
+    r.duration = (r.duration || 0) * nt / (total || 1);
+    r.coords = kept; r.distance = nt;
   }
-  r.steps = (r.steps || []).filter((st) => map[st.i] >= 0).map((st) => Object.assign({}, st, { i: map[st.i] }));
-  const ratio = keptCum[keptCum.length - 1] / (r.distance || 1);
   r.spurs = Math.round(removed);
-  r.coords = kept; r.distance = keptCum[keptCum.length - 1]; r.duration *= ratio;
   return r;
 }
 

@@ -136,3 +136,19 @@ def test_fietsen_via_brouter(desktop):
     assert 'brouter' in srcs, srcs
     r = desktop.evaluate("() => { const r = Rondje.state.routes.find(x => x.src === 'brouter'); return { steps: r.steps.length, way: r.extras.waytype.values.length, unp: r.surface.unpaved } }")
     assert r['steps'] > 0 and r['way'] > 0
+
+
+def test_keerpunt_met_verschoven_punten(desktop):
+    open_app(desktop)
+    r = desktop.evaluate("""() => {
+      const c = [];
+      for (let i = 0; i <= 100; i++) c.push([6.5 + i * 0.0005, 53.0]);            // 3,3 km oost
+      for (let i = 1; i <= 20; i++) c.push([6.55, 53.0 + i * 0.0002]);              // 450 m noord
+      for (let i = 19; i >= 0; i--) c.push([6.55 + 0.00012, 53.0 + i * 0.0002 + 0.0001]); // terug, 8-12 m ernaast
+      for (let i = 1; i <= 100; i++) c.push([6.55, 53.0 - i * 0.0004]);             // verder zuid
+      const r = { coords: c, distance: 0, duration: 1000, extras: {}, steps: [] };
+      trimSpurs(r);
+      return { spurs: r.spurs, n: r.coords.length, maxLat: Math.max(...r.coords.map(p => p[1])) };
+    }""")
+    assert 800 < r['spurs'] < 1000, r
+    assert r['maxLat'] < 53.0005, r
