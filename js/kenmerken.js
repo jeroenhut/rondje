@@ -1,0 +1,199 @@
+/* Trainingsrondje · js/kenmerken.js
+   Kenmerken per route ("enrichers"): wegtype, ondergrond, hoogte (gladgestreken), wind, stoplichten, rechte stukken, klimmen.
+   Licentie: GPL-3.0-or-later. Alle bestanden delen één globale scope en worden in vaste volgorde geladen (zie index.html). */
+
+/* ---------- 5b. Enrichers ---------- */
+// Elke enricher krijgt (route, training, context) en zet nieuwe velden op de route.
+const PAVED = new Set([1, 3, 4, 5, 6, 7, 14]);
+const UNPAVED = new Set([2, 8, 9, 10, 11, 12, 15, 16, 17, 18]);
+
+function bearing(a, b) {
+  const toR = Math.PI / 180, y = Math.sin((b[0] - a[0]) * toR) * Math.cos(b[1] * toR);
+  const x = Math.cos(a[1] * toR) * Math.sin(b[1] * toR) - Math.sin(a[1] * toR) * Math.cos(b[1] * toR) * Math.cos((b[0] - a[0]) * toR);
+  return (Math.atan2(y, x) / toR + 360) % 360;
+}
+function headwindHalves(coords, wind) {
+  let tot = 0; const seg = [];
+  for (let i = 1; i < coords.length; i++) { const d = haversine(coords[i - 1], coords[i]); seg.push(d); tot += d; }
+  let acc = 0, h1 = 0, d1 = 0, h2 = 0, d2 = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const d = seg[i - 1]; if (!d) continue;
+    const hw = wind.speed * Math.cos((bearing(coords[i - 1], coords[i]) - wind.from) * Math.PI / 180);
+    if (acc + d / 2 < tot / 2) { h1 += hw * d; d1 += d; } else { h2 += hw * d; d2 += d; }
+    acc += d;
+  }
+  return { first: d1 ? h1 / d1 : 0, second: d2 ? h2 / d2 : 0 };
+}
+
+const Enrichers = [
+  function character(r) {
+    // Aandelen per wegtype (ORS waytype): 1 rijksweg, 2 weg, 3 straat (woonwijk), 4 pad, 5 veldweg, 6 fietspad, 7 voetpad
+    if (!r.cum) { r.cum = [0]; for (let i = 1; i < r.coords.length; i++) r.cum.push(r.cum[i - 1] + haversine(r.coords[i - 1], r.coords[i])); }
+    const len = (ex, pred) => { let a = 0, tot = 0; for (const [i0, i1, v] of (ex && ex.values) || []) { const d = r.cum[Math.min(i1, r.cum.length - 1)] - r.cum[i0]; tot += d; if (pred(v)) a += d; } return tot ? a / tot : 0; };
+    const avg = (ex) => { let a = 0, tot = 0; for (const [i0, i1, v] of (ex && ex.values) || []) { const d = r.cum[Math.min(i1, r.cum.length - 1)] - r.cum[i0]; a += v * d; tot += d; } return tot ? a / tot : null; };
+    const wt = r.extras.waytype;
+    r.street = len(wt, (v) => v === 3);
+    r.mainRoad = len(wt, (v) => v === 1 || v === 2);
+    r.bigRoad = len(wt, (v) => v === 1);
+    r.cycleway = len(wt, (v) => v === 6);
+    r.offroad = len(wt, (v) => v === 4 || v === 5 || v === 7);
+    r.green = avg(r.extras.green);        // 0–10, alleen bij hardlopen/wandelen bekend
+    r.noise = avg(r.extras.noise);        // 0–10
+    r.suit = avg(r.extras.suitability);   // 0–10
+    // Afslagen: links/rechts (ook scherp), rotondes en 'houd links/rechts'
+    const turnTypes = new Set([0, 1, 2, 3, 7, 12, 13]);
+    r.turns = (r.steps || []).filter((st) => turnTypes.has(st.type)).length;
+    r.turnsPerKm = r.turns / Math.max(0.5, r.distance / 1000);
+  },
+  function windHalves(r, t, ctx) {
+    // Gemiddelde tegenwind op de heen- en terugweg. Omdraaien helpt bij een rondje niet
+    // (dezelfde helft blijft het verst tegen de wind in), dus de score kiest rondjes die eerst tegen de wind in gaan.
+    r.wind = ctx.wind ? headwindHalves(r.coords, ctx.wind) : null;
+  },
+  function base(r) {
+    // Cumulatieve afstand en lokale x/y in meters, voor de berekeningen hierna.
+    const lat0 = r.coords[0][1] * Math.PI / 180;
+    r.cum = [0]; r.xy = [];
+    for (let i = 0; i < r.coords.length; i++) {
+      const c = r.coords[i];
+      r.xy.push([c[0] * 111320 * Math.cos(lat0), c[1] * 110540]);
+      if (i) r.cum.push(r.cum[i - 1] + haversine(r.coords[i - 1], c));
+    }
+  },
+  function surface(r) {
+    let paved = 0, unpaved = 0, unknown = 0;
+    for (const s of (r.extras.surface && r.extras.surface.summary) || []) {
+      if (PAVED.has(s.value)) paved += s.distance; else if (UNPAVED.has(s.value)) unpaved += s.distance; else unknown += s.distance;
+    }
+    const tot = paved + unpaved + unknown || 1, known = paved + unpaved;
+    // Aandelen van het bekende deel; 'unknown' zegt hoeveel van de route geen ondergrond in OpenStreetMap heeft.
+    // Per stuk route: verhard (p), onverhard (u) of onbekend (x), met afstand vanaf de start
+    r.surfSegs = ((r.extras.surface && r.extras.surface.values) || []).map(([i0, i1, v]) => ({ i0, i1, k: PAVED.has(v) ? 'p' : UNPAVED.has(v) ? 'u' : 'x' }));
+    r.surface = known ? { paved: paved / known, unpaved: unpaved / known, unknown: unknown / tot } : { paved: 0.5, unpaved: 0.5, unknown: 1 };
+  },
+  function elevation(r) {
+    // Ruwe hoogtedata (90 m-raster) zit vol ruis: elk schokje telde als klimmen. Daarom gladstrijken en alleen echte stijgingen tellen.
+    const raw = r.rawProfile || r.coords.map((c, i) => [r.cum[i], c[2] ?? 0]);
+    r.rawProfile = raw;
+    const sm = smoothProfile(raw);
+    r.profile = sm.profile; r.ascent = sm.ascent; r.descent = sm.descent;
+    r.eleMin = Math.min(...sm.profile.map((p) => p[1])); r.eleMax = Math.max(...sm.profile.map((p) => p[1]));
+  },
+  function shape(r) {
+    // Hoeveel van de route twee keer wordt gelopen (heen-en-terug-stukken).
+    const seen = new Set(); let dup = 0;
+    const k = (c) => c[0].toFixed(4) + ',' + c[1].toFixed(4);
+    for (let i = 1; i < r.coords.length; i++) {
+      const a = k(r.coords[i - 1]), b = k(r.coords[i]);
+      if (seen.has(a + '|' + b) || seen.has(b + '|' + a)) dup += r.cum[i] - r.cum[i - 1];
+      seen.add(a + '|' + b);
+    }
+    r.repeatShare = dup / (r.distance || 1);
+  },
+  function signals(r, t, ctx) {
+    // Welke kruispunten met stoplichten liggen binnen 20 m van de route, en waar (afstand vanaf start).
+    r.signals = null;
+    if (!ctx.signals) return;
+    const lat0 = r.coords[0][1] * Math.PI / 180, kx = 111320 * Math.cos(lat0), ky = 110540;
+    const cell = 60, grid = new Map();
+    for (let i = 1; i < r.xy.length; i++) {
+      const a = r.xy[i - 1], b = r.xy[i];
+      const x0 = Math.floor((Math.min(a[0], b[0]) - 25) / cell), x1 = Math.floor((Math.max(a[0], b[0]) + 25) / cell);
+      const y0 = Math.floor((Math.min(a[1], b[1]) - 25) / cell), y1 = Math.floor((Math.max(a[1], b[1]) + 25) / cell);
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) > 4000) continue;
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const k = x + ',' + y; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+    }
+    const hits = [];
+    for (const p of ctx.signals) {
+      const px = p[0] * kx, py = p[1] * ky;
+      const segs = grid.get(Math.floor(px / cell) + ',' + Math.floor(py / cell)); if (!segs) continue;
+      let best = Infinity, bestD = 0;
+      for (const i of segs) {
+        const a = r.xy[i - 1], b = r.xy[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+        const u = L2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / L2)) : 0;
+        const ex = a[0] + u * dx - px, ey = a[1] + u * dy - py, dist = Math.hypot(ex, ey);
+        if (dist < best) { best = dist; bestD = r.cum[i - 1] + u * (r.cum[i] - r.cum[i - 1]); }
+      }
+      if (best <= 20) hits.push({ d: bestD, p });
+    }
+    r.signals = hits.sort((a, b) => a.d - b.d);
+  },
+  function straightStretch(r) {
+    // Langste stuk zonder stoplicht en zonder scharpe bocht (> 50°): de plek voor intervallen.
+    const step = 20, pts = [];
+    let j = 1;
+    for (let d = 0; d <= r.cum[r.cum.length - 1]; d += step) {
+      while (j < r.cum.length - 1 && r.cum[j] < d) j++;
+      const a = r.xy[j - 1], b = r.xy[j], seg = r.cum[j] - r.cum[j - 1] || 1, u = Math.max(0, Math.min(1, (d - r.cum[j - 1]) / seg));
+      pts.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, d]);
+    }
+    const head = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI;
+    const breaks = new Set();
+    for (let i = 2; i < pts.length - 2; i++) {
+      let diff = Math.abs(head(pts[i - 2], pts[i]) - head(pts[i], pts[i + 2]));
+      if (diff > 180) diff = 360 - diff;
+      if (diff > 50) breaks.add(pts[i][2]);
+    }
+    for (const s of r.signals || []) breaks.add(s.d);
+    const cuts = [0, ...[...breaks].sort((a, b) => a - b), r.cum[r.cum.length - 1]];
+    let best = { from: 0, to: 0, len: 0 };
+    for (let i = 1; i < cuts.length; i++) if (cuts[i] - cuts[i - 1] > best.len) best = { from: cuts[i - 1], to: cuts[i], len: cuts[i] - cuts[i - 1] };
+    r.stretch = best;
+    r.segments = cuts.slice(1).map((c, i) => ({ from: cuts[i], to: c })).filter((x) => x.to - x.from > 50);
+  },
+  function longestClimb(r) {
+    // Grootste aaneengesloten klim (kleine dipjes tot 3 m mogen).
+    const p = r.profile; let best = null, s = 0, m = 0;
+    for (let i = 1; i < p.length; i++) {
+      if (p[i][1] > p[m][1]) m = i;
+      if (p[i][1] < p[m][1] - 3 || i === p.length - 1) {
+        const gain = p[m][1] - p[s][1], len = p[m][0] - p[s][0];
+        if (len >= 150 && gain > 0 && (!best || gain > best.gain)) best = { from: p[s][0], to: p[m][0], gain, len, grade: gain / len * 100 };
+        s = i; m = i;
+      }
+      if (p[i][1] < p[s][1]) { s = i; m = i; }
+    }
+    r.climb = best;
+  }
+];
+
+// Profiel elke 20 m herbemonsteren, met een voortschrijdend gemiddelde van ±150 m gladstrijken,
+// en stijgen pas tellen als het meer dan 3 m oploopt t.o.v. het laatste dal (zoals Garmin en Strava ook filteren).
+function smoothProfile(raw) {
+  const total = raw[raw.length - 1][0], step = 20, E = [];
+  let j = 1;
+  for (let d = 0; d <= total; d += step) {
+    while (j < raw.length - 1 && raw[j][0] < d) j++;
+    const a = raw[j - 1], b = raw[j] || a, u = b[0] > a[0] ? Math.max(0, Math.min(1, (d - a[0]) / (b[0] - a[0]))) : 0;
+    E.push([d, a[1] + (b[1] - a[1]) * u]);
+  }
+  const half = 4, S = E.map((p, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - half); k <= Math.min(E.length - 1, i + half); k++) { s += E[k][1]; n++; } return [p[0], s / n]; });
+  const th = 3; let ref = S[0][1], asc = 0, desc = 0;
+  for (const [, e] of S) {
+    if (e - ref >= th) { asc += e - ref; ref = e; }
+    else if (ref - e >= th) { desc += ref - e; ref = e; }
+  }
+  return { profile: S, ascent: asc, descent: desc };
+}
+
+// Optioneel: hoogtes opnieuw ophalen bij Open-Meteo (Copernicus DEM), alleen voor de gekozen rondjes.
+async function refineElevation(r) {
+  const total = r.cum[r.cum.length - 1], n = Math.min(400, Math.max(40, Math.round(total / 40)));
+  const pts = Array.from({ length: n + 1 }, (_, k) => { const d = total * k / n; return [d, pointAt(r, d)]; });
+  const out = [];
+  for (let i = 0; i < pts.length; i += 100) {
+    const part = pts.slice(i, i + 100);
+    const u = 'https://api.open-meteo.com/v1/elevation?latitude=' + part.map((p) => p[1][1].toFixed(5)).join(',') + '&longitude=' + part.map((p) => p[1][0].toFixed(5)).join(',');
+    const res = await fetch(u); if (!res.ok) throw new Error('Open-Meteo hoogte ' + res.status);
+    const ele = (await res.json()).elevation;
+    part.forEach((p, k) => out.push([p[0], ele[k]]));
+  }
+  r.rawProfile = out;
+}
+
+function haversine(a, b) {
+  const R = 6371000, toR = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * toR, dLng = (b[0] - a[0]) * toR;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * toR) * Math.cos(b[1] * toR) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}

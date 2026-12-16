@@ -1,0 +1,71 @@
+"""Nepdata voor de tests: routes, stoplichten, weer, adressen en kaarttegels.
+Zo draaien de tests zonder echte API's (en zonder sleutels te verbruiken)."""
+import json, math, random, time, re, urllib.parse
+
+def fake_route(body):
+    b = json.loads(body)
+    lng, lat = b['coordinates'][0]
+    L = b['options']['round_trip']['length']; seed = b['options']['round_trip']['seed']
+    rnd = random.Random(seed)
+    # loop with radius so perimeter ~ L*rnd factor
+    f = 0.85 + rnd.random() * 0.3
+    R = L * f / (2 * math.pi)
+    ang0 = rnd.random() * 6.28
+    cx = lng + R * math.cos(ang0) / (111320 * math.cos(math.radians(lat)))
+    cy = lat + R * math.sin(ang0) / 110540
+    pts = []
+    for i in range(121):
+        a = ang0 + math.pi + i / 120 * 2 * math.pi
+        x = cx + R * math.cos(a) / (111320 * math.cos(math.radians(lat))) * (1 + 0.15 * math.sin(3 * a + seed))
+        y = cy + R * math.sin(a) / 110540
+        ele = 10 + seed * 6 * (1 + math.sin(a * 2 + seed))
+        pts.append([x, y, ele])
+    pts[-1] = pts[0][:]
+    # heen-en-weertje van ±2 punten bij index 30 (zoals ORS soms doet)
+    spur = [[pts[30][0] + 0.0004, pts[30][1] + 0.0003, pts[30][2]], [pts[30][0] + 0.0008, pts[30][1] + 0.0006, pts[30][2]]]
+    pts = pts[:31] + spur + [spur[0][:], pts[30][:]] + pts[31:]
+    asc = sum(max(0, pts[i][2] - pts[i-1][2]) for i in range(1, len(pts)))
+    dist = L * f
+    paved = 0.95 - seed * 0.12
+    return {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "LineString", "coordinates": pts},
+        "properties": {"ascent": asc, "descent": asc, "summary": {"distance": dist, "duration": dist / 3},
+        "segments": [{"steps": [{"type": (k * 3 + seed) % 8, "way_points": [k * 4, k * 4 + 4], "instruction": "Sla af naar Teststraat " + str(k)} for k in range(31)]}],
+        "extras": {"waytype": {"values": [[0, 50, 2], [50, 80, 3 if seed % 2 else 6], [80, 124, 2]]}, "green": {"values": [[0, 124, seed + 3]]}, "surface": {"values": [[0, 40, 3], [40, 70, 10], [70, 90, 0], [90, 124, 3]], "summary": [{"value": 3, "distance": dist * paved, "amount": paved * 100}, {"value": 10, "distance": dist * (1 - paved), "amount": (1 - paved) * 100}]}}}}]}
+
+
+
+def handle_external(route, u):
+    """Geeft True terug als dit verzoek is afgehandeld met nepdata."""
+    if 'heigit' in u and 'directions' in u:
+        route.fulfill(status=200, content_type='application/json', body=json.dumps(fake_route(route.request.post_data)))
+        return True
+    if 'overpass' in u and 'data=' in u:
+        import urllib.parse, re
+        q = urllib.parse.unquote_plus(route.request.url.split('data=',1)[1])
+        sb, wb, nb, eb = map(float, re.search(r'\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\)', q).groups())
+        rnd = random.Random(7); els = []
+        for k in range(400):
+            la = sb + rnd.random() * (nb - sb); lo = wb + rnd.random() * (eb - wb)
+            els.append({'type': 'node', 'id': k, 'lat': la, 'lon': lo}); els.append({'type': 'node', 'id': 10000 + k, 'lat': la + 0.0001, 'lon': lo})
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'elements': els}))
+        return True
+    if 'open-meteo' in u:
+        import time
+        now = int(time.time()) // 3600 * 3600
+        hrs = [now + 3600 * k for k in range(-6, 48)]
+        H = {'time': hrs, 'temperature_2m': [1.5 - 0.1 * k for k in range(len(hrs))], 'apparent_temperature': [-2.5 - 0.1 * k for k in range(len(hrs))],
+             'precipitation_probability': [70 if 8 <= k <= 10 else 20 for k in range(len(hrs))], 'precipitation': [0.6 if k < 4 or 8 <= k <= 10 else 0 for k in range(len(hrs))],
+             'weather_code': [61 if 8 <= k <= 10 else 3 for k in range(len(hrs))], 'wind_speed_10m': [22] * len(hrs), 'wind_direction_10m': [240] * len(hrs),
+             'wind_gusts_10m': [38] * len(hrs), 'dew_point_2m': [0.5] * len(hrs), 'snowfall': [0] * len(hrs)}
+        day0 = now - (now % 86400)
+        D = {'time': [day0 + 86400 * k for k in range(-1, 3)], 'sunrise': [day0 + 86400 * k + 7 * 3600 for k in range(-1, 3)], 'sunset': [day0 + 86400 * k + 15 * 3600 for k in range(-1, 3)]}
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'utc_offset_seconds': 3600, 'current': {'wind_speed_10m': 22.5, 'wind_direction_10m': 240, 'wind_gusts_10m': 38, 'temperature_2m': 1.5, 'apparent_temperature': -2.5}, 'hourly': H, 'daily': D}))
+        return True
+    if 'photon.komoot' in u:
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'features': [{'geometry': {'coordinates': [6.566, 53.219]}, 'properties': {'name': 'Grote Markt', 'city': 'Groningen', 'country': 'Nederland'}}]}))
+        return True
+    if 'tile.openstreetmap' in u or 'cartocdn' in u:
+        # grey tile
+        route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8ebe4" stroke="#d5d9cf"/></svg>')
+        return True
+    return False
