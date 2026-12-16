@@ -14,7 +14,7 @@ function initMap() {
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
   // Met een (gratis) CARTO-sleutel: CARTO Voyager / Dark Matter. Zonder sleutel: OSM, met CSS rustiger (en donker) gemaakt.
   const cartoKey = () => Store.get('cartoKey', '') || BUILTIN_CARTO_KEY;
-  const ATTR_OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', ATTR_ROUTE = ' · routes © <a href="https://openrouteservice.org">openrouteservice</a> by HeiGIT';
+  const ATTR_OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', ATTR_ROUTE = ' · routes: <a href="https://brouter.de">BRouter</a>, <a href="https://openrouteservice.org">openrouteservice</a> (HeiGIT), <a href="https://www.graphhopper.com">GraphHopper</a>';
   let tiles = null, cartoFailed = false;
   const setTiles = () => {
     if (tiles) map.removeLayer(tiles);
@@ -247,7 +247,7 @@ function drawRoutes(fitAll) {
     l.on('click', () => select(i));
     layers.push(l);
   });
-  map.invalidateSize();
+  map.invalidateSize({ pan: false });
   const r = state.routes[state.selected], t = state.training;
   if (!r) return;
   layers[state.selected].bringToFront();
@@ -278,6 +278,8 @@ function drawRoutes(fitAll) {
 // Telefoon: inzoomen op het gekozen rondje. Groot scherm: alle drie in beeld.
 function fitView(all) {
   if (!map || !layers.length) return;
+  map.stop();               // lopende zoomanimatie eerst afbreken, anders stapelen ze en zoomt de kaart stap voor stap uit
+  map.invalidateSize({ pan: false });
   const phone = window.innerWidth <= 860;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (phone || !all) map.fitBounds(layers[state.selected].getBounds(), { padding: phone ? [14, 14] : [24, 24], animate: !reduce });
@@ -323,11 +325,13 @@ function pathBetween(r, from, to) {
   return p.map((c) => [c[1], c[0]]);
 }
 function select(i) {
+  const changed = i !== state.selected;
   state.selected = i;
   document.querySelectorAll('.rcard').forEach((c) => { c.setAttribute('aria-pressed', String(+c.dataset.i === i)); const d = c.querySelector('details'); if (d && +c.dataset.i === i) d.open = true; });
   drawRoutes(false);
   renderChips();
-  if (map && layers[i] && (window.innerWidth <= 860 || !map.getBounds().contains(layers[i].getBounds()))) fitView(false);
+  // Alleen opnieuw inpassen als je echt een ander rondje kiest (niet bij elke tik in dezelfde kaart)
+  if (map && layers[i] && ((changed && window.innerWidth <= 860) || !map.getBounds().contains(layers[i].getBounds()))) fitView(false);
 }
 
 function toGpx(r, name) {
@@ -530,7 +534,7 @@ $('#results').addEventListener('click', (e) => {
     })();
     return;
   }
-  const s = e.target.closest('[data-sel]'); if (s) { select(+s.dataset.sel); if (window.innerWidth < 1100) $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const s = e.target.closest('[data-sel]'); if (s) { select(+s.dataset.sel); fitView(false); if (window.innerWidth < 1100) $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const c = e.target.closest('.rcard'); if (c) select(+c.dataset.i);
 });
 document.querySelectorAll('[data-proflink]').forEach((b) => b.addEventListener('click', async () => {
@@ -566,7 +570,7 @@ $('#btnSave').addEventListener('click', () => {
 });
 
 // Testhaakjes (alleen voor ontwikkeling)
-window.Rondje = { routeTime, smoothProfile, weatherAdvice, prefs, buildPlan, bikeSpeed, runPace, parseTrainingText, parseIcs, Enrichers, scoreAndPick, advise, toGpx, state, renderResults, clusterPoints, headwindHalves };
+window.Rondje = { get map() { return map; }, routeTime, smoothProfile, weatherAdvice, prefs, buildPlan, bikeSpeed, runPace, parseTrainingText, parseIcs, Enrichers, scoreAndPick, advise, toGpx, state, renderResults, clusterPoints, headwindHalves };
 
 if (Date.now() - (Store.get('betaClosed', 0) || 0) < 14 * 864e5) $('#betaBar').hidden = true;
 $('#betaClose').addEventListener('click', () => { $('#betaBar').hidden = true; Store.set('betaClosed', Date.now()); });
@@ -576,7 +580,8 @@ renderPrefs();
 setRouteFold(window.innerWidth > 600); // op de telefoon ingeklapt, met samenvatting
 initMap();
 openShared();
-window.addEventListener('resize', () => map && map.invalidateSize());
+// iOS verandert de schermhoogte steeds als de adresbalk in- of uitschuift: kaartgrootte pas bijwerken als dat klaar is, zonder te zoomen
+let resizeT; window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => map && map.invalidateSize({ pan: false, debounceMoveend: true }), 200); });
 
 // Offline en sneller laden: service worker (alleen via https, zoals op GitHub Pages)
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -157,7 +157,7 @@ dialog select{width:100%}
 /* Telefoon en tablet: kaart blijft bovenin staan zodra er rondjes zijn */
 @media(max-width:860px){
   body.has-results .mapcol{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -10px;padding:6px 10px 8px;box-shadow:0 6px 12px -10px rgba(0,0,0,.4)}
-  body.has-results #map{height:34vh!important}
+  body.has-results #map{height:34vh!important;height:34svh!important}
   body.has-results .mapcol .legend{display:none}
   .rcard{scroll-margin-top:calc(34vh + 80px)}
 }
