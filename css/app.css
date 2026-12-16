@@ -62,7 +62,7 @@ textarea{resize:vertical;min-height:64px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .theme{border:0;margin:0;padding:0 0 4px;display:flex;flex-direction:column;gap:14px}
 .theme+.theme{border-top:1px solid var(--line);padding-top:16px}
-.theme legend{display:flex;align-items:center;gap:8px;font-family:'Baloo 2',sans-serif;font-size:19px;font-weight:700;padding:0;margin-bottom:12px}
+.theme .th{display:flex;align-items:center;gap:8px;font-family:'Baloo 2',sans-serif;font-size:19px;font-weight:700;padding:0;margin-bottom:12px}
 .ti{width:26px;height:26px;padding:4px;border-radius:8px;background:var(--blue2);color:var(--blue);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .bi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .li{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}
@@ -166,7 +166,7 @@ dialog select{width:100%}
 @media(max-width:600px){
   body{font-size:15px}
   .lg,.lg-only{display:none}.sm{display:inline}.sm-only{display:inline-flex;flex:none;margin-top:0}
-  .theme legend+div>.lbl[for=freeText]{display:none}
+  .theme .th+div>.lbl[for=freeText]{display:none}
   header .wrap{padding-top:8px;padding-bottom:8px;gap:8px}
   header h1{font-size:20px}
   .byline{font-size:11.5px}.beta{font-size:10px;padding:2px 6px}
@@ -180,7 +180,7 @@ dialog select{width:100%}
   .form{gap:10px}
   .theme{gap:10px}
   .theme+.theme{padding-top:12px}
-  .theme legend{font-size:16px;margin-bottom:8px}
+  .theme .th{font-size:16px;margin-bottom:8px}
   .ti{width:22px;height:22px;padding:3px}
   .lbl{font-size:13px;margin-bottom:4px}
   input[type=number],input[type=text],input[type=password],input[type=time],select{min-height:40px;padding:8px 10px;border-radius:10px}
@@ -229,7 +229,7 @@ dialog select{width:100%}
   --ink:light-dark(#12223F,#E8EEF8); --mute:light-dark(#4A5872,#A3B1CC);
   --shadow:0 1px 2px rgba(21,48,95,.06),0 6px 20px -8px rgba(21,48,95,.18);
 }
-h1,h2,h3,.theme legend,.wbig,.rchips b{font-family:'Baloo 2',Inter,system-ui,sans-serif}
+h1,h2,h3,.theme .th,.wbig,.rchips b{font-family:'Baloo 2',Inter,system-ui,sans-serif}
 /* Kop: donkerblauw met de weg uit het logo eronder */
 header{background:var(--navy);position:relative}
 header::after{content:"";display:block;height:8px;background:repeating-linear-gradient(90deg,var(--yellow) 0 26px,transparent 26px 44px) center/100% 2px no-repeat,var(--orange)}
@@ -248,7 +248,7 @@ header h1{font-size:30px;font-weight:800;letter-spacing:.2px}
 .theme:nth-of-type(2) .ti{background:light-dark(#FFF1DD,#3A2A12);color:var(--orange)}
 .theme:nth-of-type(3) .ti{background:var(--blue2);color:var(--blue)}
 .theme:nth-of-type(4) .ti{background:light-dark(#ECEFF4,#22314F);color:var(--mute)}
-.theme legend{font-weight:800;font-size:21px}
+.theme .th{font-weight:800;font-size:21px}
 /* Keuzes: geselecteerd = donkerblauw */
 .seg button{border-color:var(--line);background:var(--card)}
 .seg button:hover{border-color:var(--blue)}
@@ -279,8 +279,8 @@ header h1{font-size:30px;font-weight:800;letter-spacing:.2px}
 .form{background:transparent!important;box-shadow:none!important;padding:0!important;gap:14px}
 .theme{background:var(--card);border-radius:18px;padding:16px 18px 18px;box-shadow:var(--shadow);gap:16px}
 .theme+.theme{border-top:0;padding-top:16px}
-.theme>legend{float:left;width:100%;margin:0 0 2px;padding:0 0 10px;border-bottom:1px solid var(--line)}
-.theme>legend+*{clear:both}
+.theme>.th{width:100%;margin:0 0 2px;line-height:1.25;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.theme>.th+*{clear:both}
 .formsum{background:var(--card);border-radius:18px;padding:12px 16px;box-shadow:var(--shadow)}
 #status{padding:0 4px}
 .surfnote{margin-top:4px;padding:12px 14px;line-height:1.5;border-radius:12px}
@@ -292,11 +292,12 @@ header h1{font-size:30px;font-weight:800;letter-spacing:.2px}
 /* De weg uit het logo, met een hardloper en een fietser die er rustig overheen bewegen */
 header::after{display:none}
 .road{position:relative;height:8px;overflow:visible;background:repeating-linear-gradient(90deg,var(--yellow) 0 26px,transparent 26px 44px) center/100% 2px no-repeat,var(--orange)}
-.mover{position:absolute;bottom:7px;left:0;color:#fff;opacity:.85;will-change:transform}
+.mover{position:absolute;bottom:5px;left:0;color:#fff;opacity:.92;will-change:transform}
 .mover svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mover circle{fill:none}
-.runner svg{width:18px;height:18px}.runner svg circle:first-child{fill:currentColor}
-.biker svg{width:26px;height:20px}.biker svg circle:last-child{fill:currentColor}
+.mover svg{stroke-width:1.9}
+.runner svg{width:22px;height:24px}
+.biker svg{width:34px;height:27px}
 .runner{animation:move 46s linear infinite;animation-delay:-12s}
 .biker{animation:move 26s linear infinite}
 @keyframes move{from{transform:translateX(-40px)}to{transform:translateX(calc(100vw + 40px))}}
@@ -307,11 +308,11 @@ header::after{display:none}
 @media(max-width:600px){
   .theme{padding:12px 14px 14px;border-radius:14px;gap:12px}
   .hlogo{padding:3px 5px;border-radius:10px}.hlogo img{height:34px}
-  .mover{bottom:6px}.runner svg{width:14px;height:14px}.biker svg{width:20px;height:16px}
+  .mover{bottom:6px}.runner svg{width:17px;height:18px}.biker svg{width:26px;height:21px}
 }
 .windline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:14px}
 .windline b{font-size:15px}
-.theme>legend:has(.fold[aria-expanded=false]){border-bottom:0;padding-bottom:0}
+.theme>.th:has(.fold[aria-expanded=false]){border-bottom:0;padding-bottom:0}
 /* Geselecteerde keuze: in donkere modus helderder blauw, anders valt hij weg tegen de donkere kaart */
 :root{--sel:light-dark(#15305F,#2F6BD3)}
 .seg button[aria-pressed=true]{background:var(--sel);border-color:var(--sel)}

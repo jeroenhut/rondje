@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=202612162016">
+<link rel="stylesheet" href="css/app.css?v=202612162019">
 </head>
 <body>
 
@@ -50,8 +50,8 @@
     <section class="card form" id="formCard" aria-label="Wat wil je doen?">
       <div class="formsum" id="formSum" hidden><span id="formSumTxt"></span><button type="button" class="ghost" id="btnEdit"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Aanpassen</button></div>
       <!-- Thema 1: training -->
-      <fieldset class="theme">
-        <legend><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4M12 2v3"/></svg>Training</legend>
+      <section class="theme" role="group" aria-labelledby="th0">
+        <h2 class="th" id="th0"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4M12 2v3"/></svg>Training</h2>
         <div>
           <label class="lbl" for="freeText">Zeg het in je eigen woorden</label>
           <div class="row">
@@ -112,11 +112,11 @@
         </div>
 
         <div class="trainbox" id="trainSummary" hidden></div>
-      </fieldset>
+      </section>
 
       <!-- Thema 2: route -->
-      <fieldset class="theme">
-        <legend><button type="button" class="fold" id="routeFold" aria-expanded="true" aria-controls="routeBody"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>Route<span class="foldsum mute" id="routeSum"></span><svg class="bi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></legend>
+      <section class="theme" role="group" aria-labelledby="th1">
+        <h2 class="th" id="th1"><button type="button" class="fold" id="routeFold" aria-expanded="true" aria-controls="routeBody"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>Route<span class="foldsum mute" id="routeSum"></span><svg class="bi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
         <div class="themebody" id="routeBody">
         <div>
           <span class="lbl" id="lChar">Soort route</span>
@@ -146,11 +146,11 @@
         </div>
         <p class="surfnote" id="surfNote" hidden></p>
         </div>
-      </fieldset>
+      </section>
 
       <!-- Thema 3: start -->
-      <fieldset class="theme">
-        <legend><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Start</legend>
+      <section class="theme" role="group" aria-labelledby="th2">
+        <h2 class="th" id="th2"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Start</h2>
         <div class="row" style="flex-wrap:wrap">
           <button class="ghost" id="btnPick" type="button" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7v6M9 10h6"/></svg>Kies op kaart</button>
           <button class="ghost" id="btnLocate" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>Mijn locatie</button>
@@ -163,11 +163,11 @@
         </form>
         <ul class="addrlist" id="addrList" hidden></ul>
         <p class="prefetch mute" id="prefetch" aria-live="polite"></p>
-      </fieldset>
+      </section>
 
       <!-- Thema 4: geavanceerd -->
-      <fieldset class="theme">
-        <legend><button type="button" class="fold always" id="advFold" aria-expanded="false" aria-controls="advBox"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Meer opties<span class="foldsum mute">wind, vertrektijd, kleding</span><svg class="bi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></legend>
+      <section class="theme" role="group" aria-labelledby="th3">
+        <h2 class="th" id="th3"><button type="button" class="fold always" id="advFold" aria-expanded="false" aria-controls="advBox"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Meer opties<span class="foldsum mute">wind, vertrektijd, kleding</span><svg class="bi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
         <div id="advBox" class="advbox" hidden>
           <div><span class="lbl" id="lWind"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>Start met wind tegen?</span>
             <div class="seg" role="group" aria-labelledby="lWind" data-pref="windStart">
@@ -187,7 +187,7 @@
           <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="avoidRepeat"> Vermijd stukken die je twee keer doet</label>
           <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="useSignals"> Stoplichten meetellen (experimenteel, kan traag zijn)</label>
         </div>
-      </fieldset>
+      </section>
 
       <button class="primary" id="btnGo"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Zoek rondjes</button>
       <p class="mute" id="status" role="status" style="margin:0;font-size:14px"></p>
@@ -262,12 +262,13 @@
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/basis.js?v=202612162016"></script>
-<script src="js/routes.js?v=202612162016"></script>
-<script src="js/data.js?v=202612162016"></script>
-<script src="js/kenmerken.js?v=202612162016"></script>
-<script src="js/keuze.js?v=202612162016"></script>
-<script src="js/ui.js?v=202612162016"></script>
+<script src="js/basis.js?v=202612162019"></script>
+<script src="js/routes.js?v=202612162019"></script>
+<script src="js/data.js?v=202612162019"></script>
+<script src="js/kenmerken.js?v=202612162019"></script>
+<script src="js/keuze.js?v=202612162019"></script>
+<script src="js/figuren.js?v=202612162019"></script>
+<script src="js/ui.js?v=202612162019"></script>
 
 </body>
 </html>
