@@ -300,6 +300,21 @@ header::after{display:none}
 .biker svg{width:34px;height:27px}
 .runner{animation:move 46s linear infinite;animation-delay:-12s}
 .biker{animation:move 26s linear infinite}
+/* Easter egg */
+.road{z-index:5}
+.mover{cursor:pointer;padding:6px;margin:-6px;-webkit-tap-highlight-color:transparent}
+.mover svg{transition:transform .25s ease}
+.biker.wheelie svg{transform:rotate(-22deg);transform-origin:20% 85%}
+.runner.sprint svg{transform:skewX(-8deg)}
+.bubble{position:absolute;bottom:100%;left:50%;transform:translateX(-30%);margin-bottom:4px;white-space:nowrap;background:#fff;color:#15305F;font:700 12px/1.2 'Baloo 2',Inter,sans-serif;padding:4px 8px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:pop .2s ease-out}
+.bubble::after{content:'';position:absolute;top:100%;left:24%;border:5px solid transparent;border-top-color:#fff}
+@keyframes pop{from{opacity:0;transform:translateX(-30%) scale(.6)}}
+.egg-finish{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:1000;background:#15305F;color:#fff;border:3px solid #F6D21E;border-radius:18px;padding:18px 22px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);animation:pop2 .35s cubic-bezier(.2,1.4,.4,1);max-width:86vw;transition:opacity .5s}
+.egg-finish svg{width:44px;height:44px;color:#F6D21E}.egg-finish b{font:800 24px 'Baloo 2',sans-serif;color:#F6D21E}.egg-finish span{font-size:14px;opacity:.9}
+.egg-finish.weg{opacity:0}
+@keyframes pop2{from{transform:translate(-50%,-50%) scale(.5);opacity:0}}
+.confetti{position:fixed;top:-12px;width:8px;height:12px;z-index:999;pointer-events:none;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
 @keyframes move{from{transform:translateX(-40px)}to{transform:translateX(calc(100vw + 40px))}}
 @media (prefers-reduced-motion:reduce){.runner{animation:none;transform:translateX(18vw)}.biker{animation:none;transform:translateX(62vw)}}
 /* Donkere kaart iets lichter */

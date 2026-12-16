@@ -63,7 +63,64 @@
   }
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  function frame(ms) { const t = ms / 1000; runner(t); biker(t); if (!still.matches) requestAnimationFrame(frame); }
-  frame(300);
+  const speed = { run: 1, bike: 1 }, clock = { run: 0, bike: 0 };
+  let last = null;
+  function frame(ms) {
+    const dt = last == null ? 0.3 : Math.min(0.1, (ms - last) / 1000); last = ms;
+    clock.run += dt * speed.run; clock.bike += dt * speed.bike;
+    runner(clock.run); biker(clock.bike);
+    if (!still.matches) requestAnimationFrame(frame);
+  }
+  frame(0);
   if (!still.matches) requestAnimationFrame(frame);
+
+  /* ---------- Easter egg: tik op de hardloper of de fietser ---------- */
+  const RUN_TXT = ['Nog één rondje!', 'Tempo erin!', 'Zone 5, hier gaan we!', 'Wie het laatst bij de finish is…', 'Negatieve splits!', 'Kilometer 42, ik zie de finish!'];
+  const BIKE_TXT = ['Tring tring!', 'Op het wiel blijven!', 'Wie gaat er op kop?', 'Wind mee, tempo omhoog!', 'Wheelie!', 'Even aanzetten…'];
+  let taps = 0, audio;
+  function bell() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.18].forEach((d) => {
+        const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + d;
+        o.type = 'sine'; o.frequency.value = 2350;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
+        o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.5);
+      });
+    } catch (e) { /* geen geluid, ook prima */ }
+  }
+  function bubble(mover, text) {
+    const old = mover.querySelector('.bubble'); if (old) old.remove();
+    const b = document.createElement('span'); b.className = 'bubble'; b.textContent = text; mover.appendChild(b);
+    // aan de rand van het scherm de ballon naar binnen laten wijzen
+    const r = b.getBoundingClientRect();
+    if (r.right > innerWidth - 6) b.style.transform = 'translateX(' + (-(r.right - innerWidth + 6) - r.width * 0.3) + 'px)';
+    else if (r.left < 6) b.style.transform = 'translateX(' + (6 - r.left - r.width * 0.3) + 'px)';
+    setTimeout(() => b.remove(), 2200);
+  }
+  function boost(mover, key, cls) {
+    const anim = mover.getAnimations ? mover.getAnimations()[0] : null;
+    speed[key] = 3; if (anim && !still.matches) anim.playbackRate = 7;
+    mover.classList.add(cls);
+    clearTimeout(mover._t);
+    mover._t = setTimeout(() => { speed[key] = 1; if (anim) anim.playbackRate = 1; mover.classList.remove(cls); }, 2400);
+  }
+  function finish() {
+    const box = document.createElement('div'); box.className = 'egg-finish'; box.setAttribute('role', 'status');
+    box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 4h14v9H5z" fill="#fff"/><path d="M5 4h3.5v3h-3.5zM12 4h3.5v3H12zM8.5 7H12v3H8.5zM15.5 7H19v3h-3.5zM5 10h3.5v3H5zM12 10h3.5v3H12z" fill="#15305F"/></svg><b>Van Start tot Finish!</b><span>Je hebt de geheime finish gevonden. Nu echt naar buiten.</span>';
+    document.body.appendChild(box);
+    if (!still.matches) {
+      const cols = ['#F08700', '#F6D21E', '#1F8A35', '#1C4F9C', '#D93A2F', '#fff'];
+      for (let k = 0; k < 70; k++) {
+        const c = document.createElement('i'); c.className = 'confetti';
+        c.style.cssText = 'left:' + Math.random() * 100 + 'vw;background:' + cols[k % cols.length] + ';animation-delay:' + Math.random() * 0.6 + 's;animation-duration:' + (1.8 + Math.random() * 1.4) + 's;--dx:' + (Math.random() * 80 - 40) + 'px;--r:' + (Math.random() * 720 - 360) + 'deg';
+        document.body.appendChild(c); setTimeout(() => c.remove(), 3800);
+      }
+    }
+    setTimeout(() => box.classList.add('weg'), 3600); setTimeout(() => box.remove(), 4200);
+  }
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const rm = road.querySelector('.runner'), bm = road.querySelector('.biker');
+  rm.addEventListener('click', () => { boost(rm, 'run', 'sprint'); bubble(rm, pick(RUN_TXT)); if (++taps % 7 === 0) finish(); });
+  bm.addEventListener('click', () => { boost(bm, 'bike', 'wheelie'); bell(); bubble(bm, pick(BIKE_TXT)); if (++taps % 7 === 0) finish(); });
 })();
