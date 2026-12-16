@@ -97,6 +97,7 @@ textarea{resize:vertical;min-height:64px}
 .ti{width:26px;height:26px;padding:4px;border-radius:8px;background:var(--blue2);color:var(--blue);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .bi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .li{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}
+.seg4 button{flex:1 1 0}
 .seg button,.ghost,.primary{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .ics{margin-top:8px;font-size:14px;cursor:pointer}
 .addrlist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -182,6 +183,16 @@ textarea{resize:vertical;min-height:64px}
       <fieldset class="theme">
         <legend><button type="button" class="fold" id="routeFold" aria-expanded="true" aria-controls="routeBody"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>Route<span class="foldsum mute" id="routeSum"></span><svg class="bi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></legend>
         <div class="themebody" id="routeBody">
+        <div>
+          <span class="lbl" id="lChar">Soort route</span>
+          <div class="seg seg4" role="group" aria-labelledby="lChar" data-key="character">
+            <button data-v="auto" aria-pressed="true"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg><span class="lg">Past bij training</span><span class="sm">Auto</span></button>
+            <button data-v="fast" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Snel</button>
+            <button data-v="scenic" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V12M12 12c-4 0-7-3-7-7 4 0 7 3 7 7zM12 14c3 0 6-2.5 6-6-3 0-6 2.5-6 6z"/></svg><span class="lg">Mooi &amp; groen</span><span class="sm">Groen</span></button>
+            <button data-v="quiet" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>Rustig</button>
+          </div>
+          <p class="mute hint" id="charHint"></p>
+        </div>
         <div>
           <span class="lbl" id="lHills">Hoogtemeters</span>
           <div class="seg" role="group" aria-labelledby="lHills" data-key="hills">
@@ -482,7 +493,7 @@ const setPref = (k, v) => { const p = prefs(); p[k] = v; Store.set('prefs', p); 
 
 /* ---------- 2. Training ---------- */
 const state = {
-  training: Object.assign({ sport: 'run', distanceKm: 8, type: 'easy', hills: 'any', surface: 'any', intervals: null, source: 'formulier', title: '' }, Store.get('lastTraining', {})),
+  training: Object.assign({ sport: 'run', distanceKm: 8, type: 'easy', hills: 'any', surface: 'any', character: 'auto', intervals: null, source: 'formulier', title: '' }, Store.get('lastTraining', {})),
   start: null,
   routes: [],
   selected: 0
@@ -558,8 +569,9 @@ async function orsRoundTrip(start, sport, lengthM, seed) {
       coordinates: [[start.lng, start.lat]],
       options: { round_trip: { length: Math.round(lengthM), points: SPORTS[sport].points, seed } },
       elevation: true,
-      instructions: false,
-      extra_info: ['surface', 'waytype', 'steepness']
+      instructions: true,
+      instructions_format: 'text',
+      extra_info: ['surface', 'waytype', 'steepness', 'suitability', 'green', 'noise']
     })
   });
   if (!res.ok) {
@@ -571,15 +583,51 @@ async function orsRoundTrip(start, sport, lengthM, seed) {
   }
   const fc = await res.json();
   const f = fc.features[0];
-  return {
+  const steps = (f.properties.segments || []).flatMap((sg) => sg.steps || []).map((st) => ({ type: st.type, i: st.way_points[0] }));
+  return trimSpurs({
     seed,
     coords: f.geometry.coordinates,           // [lng, lat, ele]
     distance: f.properties.summary.distance,  // m
     duration: f.properties.summary.duration,
     ascent: f.properties.ascent || 0,
     descent: f.properties.descent || 0,
-    extras: f.properties.extras || {}
-  };
+    extras: f.properties.extras || {},
+    steps
+  });
+}
+
+// Rondjes van de routeplanner bevatten soms een doodlopend heen-en-weertje of een mini-lusje
+// (bijvoorbeeld 50 m een straatje in en weer terug). Die knippen we eruit: komt de route binnen
+// 300 m terug op exact hetzelfde punt, dan valt alles daartussen weg.
+function trimSpurs(r) {
+  const LIMIT = 300, key = (c) => c[0].toFixed(6) + ',' + c[1].toFixed(6);
+  const kept = [], keptCum = [], keptIdx = [], seen = new Map();
+  let removed = 0;
+  r.coords.forEach((c, i) => {
+    const k = key(c), d = kept.length ? keptCum[keptCum.length - 1] + haversine(kept[kept.length - 1], c) : 0;
+    const p = seen.get(k);
+    if (p != null && p < kept.length && d - keptCum[p] > 0 && d - keptCum[p] <= LIMIT && i < r.coords.length - 1) {
+      removed += d - keptCum[p];
+      for (let q = p + 1; q < kept.length; q++) seen.delete(key(kept[q]));
+      kept.length = keptCum.length = keptIdx.length = p + 1;
+      keptIdx[p] = keptIdx[p]; // zelfde punt blijft
+      return;
+    }
+    seen.set(k, kept.length); kept.push(c); keptCum.push(d); keptIdx.push(i);
+  });
+  if (!removed) { r.spurs = 0; return r; }
+  // Oude puntnummers omzetten naar nieuwe (voor ondergrond, wegtype en afslagen)
+  const map = new Array(r.coords.length).fill(-1);
+  keptIdx.forEach((old, n) => { map[old] = n; });
+  const fwd = (i) => { for (let j = i; j < map.length; j++) if (map[j] >= 0) return map[j]; return kept.length - 1; };
+  for (const ex of Object.values(r.extras)) if (ex && ex.values) {
+    ex.values = ex.values.map(([a, b, v]) => [fwd(a), fwd(b), v]).filter(([a, b]) => b > a);
+  }
+  r.steps = (r.steps || []).filter((st) => map[st.i] >= 0).map((st) => ({ type: st.type, i: map[st.i] }));
+  const ratio = keptCum[keptCum.length - 1] / (r.distance || 1);
+  r.spurs = Math.round(removed);
+  r.coords = kept; r.distance = keptCum[keptCum.length - 1]; r.duration *= ratio;
+  return r;
 }
 
 // Vraagt meerdere kandidaten op en stelt de lengte één keer bij als die te veel afwijkt.
@@ -946,6 +994,25 @@ function headwindHalves(coords, wind) {
 }
 
 const Enrichers = [
+  function character(r) {
+    // Aandelen per wegtype (ORS waytype): 1 rijksweg, 2 weg, 3 straat (woonwijk), 4 pad, 5 veldweg, 6 fietspad, 7 voetpad
+    if (!r.cum) { r.cum = [0]; for (let i = 1; i < r.coords.length; i++) r.cum.push(r.cum[i - 1] + haversine(r.coords[i - 1], r.coords[i])); }
+    const len = (ex, pred) => { let a = 0, tot = 0; for (const [i0, i1, v] of (ex && ex.values) || []) { const d = r.cum[Math.min(i1, r.cum.length - 1)] - r.cum[i0]; tot += d; if (pred(v)) a += d; } return tot ? a / tot : 0; };
+    const avg = (ex) => { let a = 0, tot = 0; for (const [i0, i1, v] of (ex && ex.values) || []) { const d = r.cum[Math.min(i1, r.cum.length - 1)] - r.cum[i0]; a += v * d; tot += d; } return tot ? a / tot : null; };
+    const wt = r.extras.waytype;
+    r.street = len(wt, (v) => v === 3);
+    r.mainRoad = len(wt, (v) => v === 1 || v === 2);
+    r.bigRoad = len(wt, (v) => v === 1);
+    r.cycleway = len(wt, (v) => v === 6);
+    r.offroad = len(wt, (v) => v === 4 || v === 5 || v === 7);
+    r.green = avg(r.extras.green);        // 0–10, alleen bij hardlopen/wandelen bekend
+    r.noise = avg(r.extras.noise);        // 0–10
+    r.suit = avg(r.extras.suitability);   // 0–10
+    // Afslagen: links/rechts (ook scherp), rotondes en 'houd links/rechts'
+    const turnTypes = new Set([0, 1, 2, 3, 7, 12, 13]);
+    r.turns = (r.steps || []).filter((st) => turnTypes.has(st.type)).length;
+    r.turnsPerKm = r.turns / Math.max(0.5, r.distance / 1000);
+  },
   function windHalves(r, t, ctx) {
     // Gemiddelde tegenwind op de heen- en terugweg. Omdraaien helpt bij een rondje niet
     // (dezelfde helft blijft het verst tegen de wind in), dus de score kiest rondjes die eerst tegen de wind in gaan.
@@ -1114,6 +1181,16 @@ const Scorers = [
     score: (r, t, all) => r.signals ? 1 - rel(all, (x) => (x.signals ? x.signals.length : 0) / (x.distance / 1000), r) : 0.5 },
   { name: 'recht stuk', weight: (t) => t.type === 'interval' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.stretch.len, r) },
   { name: 'klim', weight: (t) => t.type === 'hills' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.climb ? x.climb.gain : 0, r) },
+  { name: 'afslagen', weight: (t) => ({ fast: 3, scenic: 0.8, quiet: 1.2 }[charOf(t)]) + (t.sport === 'run' ? 0 : 0.5),
+    score: (r, t, all) => 1 - rel(all, (x) => x.turnsPerKm, r) },
+  { name: 'woonwijk', weight: (t) => (t.sport === 'run' ? 1 : 2.5) * (charOf(t) === 'fast' ? 1.4 : 1),
+    score: (r) => 1 - Math.min(1, r.street * 2) },
+  { name: 'doorgaand', weight: (t) => t.sport !== 'run' && charOf(t) === 'fast' ? 1.5 : 0,
+    score: (r) => Math.min(1, (r.mainRoad + r.cycleway) / 0.8) },
+  { name: 'groen', weight: (t) => charOf(t) === 'scenic' ? 3 : 0.3,
+    score: (r, t, all) => r.green != null ? rel(all, (x) => x.green ?? 0, r) : rel(all, (x) => x.offroad + x.cycleway * 0.6 - x.street, r) },
+  { name: 'rust', weight: (t) => charOf(t) === 'quiet' ? 3 : 0.3,
+    score: (r, t, all) => r.noise != null ? 1 - rel(all, (x) => x.noise ?? 10, r) : rel(all, (x) => x.cycleway + x.offroad - x.bigRoad * 2, r) },
   { name: 'wind', weight: (t) => prefs().windStart === 'any' ? 0 : (t.sport === 'run' ? 0.7 : (t.type === 'long' ? 1.5 : 1)),
     score: (r, t, all) => {
       if (!r.wind) return 0.5;
@@ -1169,6 +1246,16 @@ function advise(r, all, t, ctx) {
   // Klim
   if (r.climb && (t.type === 'hills' || t.hills === 'hilly') && r.climb.gain >= 8 && r.climb.grade >= 1.5)
     pros.push('Klim van ' + fmtKm(r.climb.len) + ', +' + Math.round(r.climb.gain) + ' m (' + r.climb.grade.toFixed(1).replace('.', ',') + '%) na ' + fmtKm(r.climb.from));
+  // Karakter
+  const minTurns = Math.min(...all.map((x) => x.turnsPerKm));
+  if (r.turnsPerKm === minTurns && all.some((x) => x.turnsPerKm > r.turnsPerKm + 0.3)) pros.push('Minste afslagen (' + r.turnsPerKm.toFixed(1).replace('.', ',') + ' per km)');
+  else if (r.turnsPerKm >= 3 && charOf(t) === 'fast') cons.push('Veel afslagen (' + r.turnsPerKm.toFixed(1).replace('.', ',') + ' per km)');
+  if (r.street > 0.35) cons.push(Math.round(r.street * 100) + '% door woonstraten');
+  else if (r.street < 0.1 && t.sport !== 'run') pros.push('Nauwelijks door woonwijken');
+  if (t.sport !== 'run' && r.cycleway > 0.4) pros.push(Math.round(r.cycleway * 100) + '% over fietspaden');
+  if (r.green != null && r.green >= 7) pros.push('Veel groen onderweg');
+  if (r.noise != null && r.noise <= 3) pros.push('Rustig: weinig verkeerslawaai');
+  if (r.spurs) pros.push('Heen-en-weertje van ' + fmtKm(r.spurs) + ' eruit gehaald');
   // Hoogtemeters
   if (perKm <= avgPerKm * 0.8 || r.ascent < 15) (t.hills === 'hilly' ? cons : pros).push('Vlakste van de drie');
   else if (perKm >= avgPerKm * 1.2) (t.hills === 'flat' ? cons : pros).push('Meeste hoogtemeters (' + Math.round(r.ascent) + ' m)');
@@ -1188,7 +1275,7 @@ function advise(r, all, t, ctx) {
   if (r.repeatShare > 0.25) (t.type === 'interval' ? pros : cons).push('Deels heen en terug over hetzelfde stuk');
   const dev = r.distance / (t.distanceKm * 1000) - 1;
   if (Math.abs(dev) > 0.1) cons.push('Wijkt ' + Math.round(Math.abs(dev) * 100) + '% af van je afstand');
-  return { pros: [...new Set(pros)].slice(0, 4), cons: [...new Set(cons)].slice(0, 3) };
+  return { pros: [...new Set(pros)].slice(0, 5), cons: [...new Set(cons)].slice(0, 3) };
 }
 
 /* ---------- 7b. Planner (fase 3): wat doe je waar, en hoe hard ---------- */
@@ -1446,6 +1533,14 @@ function locate() {
 function setStatus(t) { $('#status').textContent = t; }
 
 const HILLS_TXT = { flat: 'vlak', any: 'hoogte maakt niet uit', hilly: 'heuvels' }, SURF_TXT = { paved: 'verhard', any: 'ondergrond maakt niet uit', unpaved: 'onverhard' };
+const CHAR_TXT = { auto: 'past bij training', fast: 'snel', scenic: 'mooi & groen', quiet: 'rustig' };
+// 'auto': rustige trainingen mooi, de rest snel (weinig afslagen en kruisingen)
+const charOf = (t) => t.character && t.character !== 'auto' ? t.character : (t.type === 'easy' ? 'scenic' : 'fast');
+const CHAR_HINT = {
+  fast: 'Zo min mogelijk afslagen en woonwijken; op de fiets liefst doorgaande wegen en fietspaden.',
+  scenic: 'Zoveel mogelijk groen, paden en natuur, minder bebouwing.',
+  quiet: 'Weg van drukke wegen en lawaai; fietspaden en rustige paden.'
+};
 function setRouteFold(open) {
   $('#routeFold').setAttribute('aria-expanded', String(open)); $('#routeBody').hidden = !open;
 }
@@ -1462,7 +1557,8 @@ function renderForm() {
     g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === t[k])));
   });
   $('#distance').value = t.distanceKm;
-  $('#routeSum').textContent = HILLS_TXT[t.hills] + ' · ' + SURF_TXT[t.surface];
+  $('#routeSum').textContent = CHAR_TXT[t.character || 'auto'] + ' · ' + HILLS_TXT[t.hills] + ' · ' + SURF_TXT[t.surface];
+  $('#charHint').textContent = (t.character === 'auto' || !t.character ? 'Nu: ' + CHAR_TXT[charOf(t)] + '. ' : '') + CHAR_HINT[charOf(t)];
   $('#formSumTxt').textContent = SPORTS[t.sport].label + ' · ' + String(t.distanceKm).replace('.', ',') + ' km · ' + TYPES[t.type].toLowerCase() + (t.intervals && t.type === 'interval' ? ' ' + t.intervals.reps + '×' + t.intervals.value + ' ' + t.intervals.unit : '');
   const showIv = t.type === 'interval';
   $('#ivBox').hidden = !showIv;
@@ -1559,7 +1655,8 @@ function renderResults(fitAll) {
       '<button class="ghost" data-sel="' + i + '" aria-label="Toon ' + NAMES[i] + ' op de kaart">Op kaart</button></div>' +
       '<div class="stats"><span><b>' + (r.distance / 1000).toFixed(1) + '</b> km</span><span><b>' + Math.round(r.ascent) + '</b> m klimmen</span>' +
       (s.unknown >= 0.95 ? '<span class="mute">ondergrond onbekend</span>' : '<span><b>' + Math.round(s.paved * 100) + '%</b> verhard' + (s.unknown > 0.25 ? ' <span class="mute">(' + Math.round(s.unknown * 100) + '% onbekend)</span>' : '') + '</span>') +
-      (r.signals ? '<span><b>' + r.signals.length + '</b> ' + (r.signals.length === 1 ? 'stoplicht' : 'stoplichten') + '</span>' : '') + (t.sport !== 'run' ? '<span class="mute">± ' + fmtDur(r.duration) + '</span>' : '') + '</div>' +
+      (r.signals ? '<span><b>' + r.signals.length + '</b> ' + (r.signals.length === 1 ? 'stoplicht' : 'stoplichten') + '</span>' : '') +
+      '<span><b>' + r.turns + '</b> afslagen</span>' + (t.sport !== 'run' ? '<span class="mute">± ' + fmtDur(r.duration) + '</span>' : '') + '</div>' +
       profileSvg(r, c, i) +
       surfStrip(r, c) +
       (a.pros.length ? '<ul class="pc">' + a.pros.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
