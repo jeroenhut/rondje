@@ -33,7 +33,7 @@ Je instellingen (drempeltempo, FTP, gewicht) blijven op je eigen apparaat. Er is
 
 ## Hoe het werkt
 
-1. **Rondjes maken.** [openrouteservice](https://openrouteservice.org) (HeiGIT) plant rondjes vanaf je startpunt, met hoogte, ondergrond, wegtype, afslagen en (bij hardlopen) groen en geluid per stuk weg.
+1. **Rondjes maken.** [openrouteservice](https://openrouteservice.org) (HeiGIT) en [GraphHopper](https://www.graphhopper.com) plannen rondjes vanaf je startpunt, met hoogte, ondergrond, wegtype en afslagen. Wil je veel hoogtemeters, dan zoekt de **heuvelzoeker** met een hoogtekaart van de omgeving de heuvelachtigste plekken op en plant er rondjes langs.
 2. **Opschonen.** Korte heen-en-weertjes en mini-lusjes worden eruit geknipt; het hoogteprofiel wordt gladgestreken zodat ruis niet als klimmen telt.
 3. **Beoordelen.** Elk rondje krijgt scores: afstand, hoogtemeters, ondergrond, afslagen, woonwijken, groen, rust, wind (eerst tegenwind), rechte stukken voor intervallen, de grootste klim. Hoe zwaar elk punt telt, hangt af van je training en voorkeuren.
 4. **Kiezen.** De beste drie die genoeg van elkaar verschillen.
@@ -47,8 +47,9 @@ Meer uitleg staat op de [Over-pagina](https://jeroenhut.github.io/rondje/over.ht
 |---|---|---|
 | [OpenStreetMap](https://www.openstreetmap.org) | Kaartdata, wegen, ondergrond | – |
 | [openrouteservice](https://openrouteservice.org) (HeiGIT) | Rondjes, hoogte, wegkenmerken | ja, gratis |
+| [GraphHopper](https://www.graphhopper.com) | Extra rondjes en reserve-routeplanner | ja, gratis |
 | [CARTO](https://carto.com/basemaps) | Kaartstijl (terugval: OpenStreetMap) | ja, gratis |
-| [Open-Meteo](https://open-meteo.com) | Weer per uur; optioneel hoogte (Copernicus) | – |
+| [Open-Meteo](https://open-meteo.com) | Weer per uur; hoogtekaart voor de heuvelzoeker; optioneel hoogte (Copernicus) | – |
 | [MET Norway](https://api.met.no) | Reserve-weerbron | – |
 | [Photon](https://photon.komoot.io) (komoot) | Adressen zoeken | – |
 | [Overpass API](https://overpass-api.de) | Stoplichten (optioneel, experimenteel) | – |
@@ -67,7 +68,7 @@ python3 -m http.server 8000
 
 Locatie en de offline-functie werken alleen via `https` of `localhost`.
 
-**Eigen sleutels.** In `js/routes.js` staan ingebouwde sleutels voor openrouteservice en CARTO. Ga je de app zelf hosten of veel gebruiken, maak dan je eigen gratis sleutels aan en vul die in (of in de app onder *Instellingen › Bronnen › Eigen API-sleutels*). Zie ook "Bekend en gepland" hieronder.
+**Eigen sleutels.** In `js/routes.js` staan ingebouwde sleutels voor openrouteservice, GraphHopper en CARTO. Ga je de app zelf hosten of veel gebruiken, maak dan je eigen gratis sleutels aan en vul die in (of in de app onder *Instellingen › Bronnen › Eigen API-sleutels*). Zie ook "Bekend en gepland" hieronder.
 
 ## Projectopbouw
 
@@ -103,7 +104,6 @@ Ideeën, fouten of verbeteringen zijn welkom: open een [issue](https://github.co
 
 **Bekend en gepland**
 - Sleutels uit de code halen via een kleine tussenserver (bijv. een Cloudflare Worker).
-- Een tweede routeplanner als reserve.
 - Engelse versie van de interface.
 
 ## Licentie

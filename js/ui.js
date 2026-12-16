@@ -20,7 +20,7 @@ function initMap() {
     if (tiles) map.removeLayer(tiles);
     const k = cartoFailed || src().map === 'osm' ? '' : cartoKey();
     tiles = k
-      ? L.tileLayer('https://basemaps.cartocdn.com/' + (dark.matches ? 'rastertiles/dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(k), { maxZoom: 20, attribution: ATTR_OSM + ' · © <a href="https://carto.com/attributions">CARTO</a>' + ATTR_ROUTE })
+      ? L.tileLayer('https://basemaps.cartocdn.com/' + (dark.matches ? 'rastertiles/dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(k), { maxZoom: 20, className: dark.matches ? 'carto-dark' : '', attribution: ATTR_OSM + ' · © <a href="https://carto.com/attributions">CARTO</a>' + ATTR_ROUTE })
       : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-soft', attribution: ATTR_OSM + ATTR_ROUTE });
     tiles.addTo(map);
     // CARTO niet bereikbaar of sleutel geweigerd? Dan terug naar de rustige OSM-kaart.
@@ -29,7 +29,13 @@ function initMap() {
   setTiles();
   window.__setTiles = setTiles;
   if (dark.addEventListener) dark.addEventListener('change', setTiles);
-  map.on('click', (e) => setStart({ lat: e.latlng.lat, lng: e.latlng.lng }, 'Gekozen op de kaart'));
+  // Op de kaart tikken kiest alleen een startpunt als er nog geen rondjes staan, of na 'Kies op kaart'.
+  // Zo raak je je rondjes niet kwijt door per ongeluk op de kaart te tikken.
+  map.on('click', (e) => {
+    if (state.routes.length && !state.pickArmed) { setStatus('Wil je ergens anders starten? Tik op "Kies op kaart" en daarna op de kaart.'); return; }
+    state.pickArmed = false; $('#map').classList.remove('picking');
+    setStart({ lat: e.latlng.lat, lng: e.latlng.lng }, 'Gekozen op de kaart');
+  });
   const last = Store.get('lastStart', null);
   if (last) setStart(last, 'Vorig startpunt', true);
 }
@@ -183,6 +189,17 @@ function directionsHtml(r) {
   return '<details class="desc"><summary>Routebeschrijving (' + st.length + ' afslagen)</summary><ol>' +
     st.map((x) => '<li><span class="mute">km ' + ((r.cum[x.i] || 0) / 1000).toFixed(1).replace('.', ',') + '</span>' + esc(x.text) + '</li>').join('') + '</ol></details>';
 }
+// Geschatte tijd met wind, en hoe hard je gaat met de wind tegen of mee (bij gelijke inspanning)
+function windLine(r, t) {
+  const e = r.est; if (!e) return '';
+  const run = t.sport === 'run', sp = (v) => run ? secToPace(3600 / v) + '/km' : Math.round(v) + ' km/u';
+  const cost = Math.round(e.windCost / 60);
+  let h = '<div class="windline"><span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>± ' + fmtDur(e.time) + '</b>' +
+    (Math.abs(cost) >= 1 ? ' <span class="mute">(wind ' + (cost > 0 ? '+' : '') + cost + ' min)</span>' : '') + '</span>';
+  if (e.vHead) h += '<span class="mute">tegen de wind ±' + sp(e.vHead) + '</span>';
+  if (e.vTail) h += '<span class="mute">wind mee ±' + sp(e.vTail) + '</span>';
+  return h + '</div>';
+}
 function fmtDur(s) { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? h + 'u' + String(m).padStart(2, '0') : m + ' min'; }
 
 function renderChips() {
@@ -205,7 +222,7 @@ function renderResults(fitAll) {
       '<div class="stats"><span><b>' + (r.distance / 1000).toFixed(1) + '</b> km</span><span><b>' + Math.round(r.ascent) + '</b> m klimmen</span>' +
       (s.unknown >= 0.95 ? '<span class="mute">ondergrond onbekend</span>' : '<span><b>' + Math.round(s.paved * 100) + '%</b> verhard' + (s.unknown > 0.25 ? ' <span class="mute">(' + Math.round(s.unknown * 100) + '% onbekend)</span>' : '') + '</span>') +
       (r.signals ? '<span><b>' + r.signals.length + '</b> ' + (r.signals.length === 1 ? 'stoplicht' : 'stoplichten') + '</span>' : '') +
-      '<span><b>' + r.turns + '</b> afslagen</span>' + (t.sport !== 'run' ? '<span class="mute">± ' + fmtDur(r.duration) + '</span>' : '') + '</div>' +
+      '<span><b>' + r.turns + '</b> afslagen</span>' + '</div>' + windLine(r, t) +
       profileSvg(r, c, i) +
       surfStrip(r, c) +
       (a.pros.length ? '<ul class="pc">' + a.pros.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
@@ -344,7 +361,7 @@ async function processCandidates(cands, t, label) {
     const hn = ['elevation', 'longestClimb'];
     await Promise.all(state.routes.map((r) => refineElevation(r).then(() => Enrichers.filter((f) => hn.includes(f.name)).forEach((f) => f(r, t, ctx))).catch(() => {})));
   }
-  state.routes.forEach((r) => { r.advice = advise(r, state.routes, t, ctx); r.plan = buildPlan(r, t, ctx); });
+  state.routes.forEach((r) => { r.advice = advise(r, state.routes, t, ctx); r.plan = buildPlan(r, t, ctx); r.est = routeTime(r, t, ctx); });
   state.selected = 0;
   renderResults(true);
   setStatus(label + (ctx.failed.length ? ' Kon ' + ctx.failed.join(' en ') + ' nu niet ophalen' + (ctx.failed.includes('stoplichten') ? '; ze komen er later nog bij als het lukt.' : '.') : ''));
@@ -384,12 +401,16 @@ async function go() {
 // Gedeeld rondje: ?r=lat,lng,sport,lengte,seed,training,km — dezelfde aanvraag geeft hetzelfde rondje
 function shareUrl(r) {
   const t = state.training;
-  return location.origin + location.pathname + '?r=' + [state.start.lat.toFixed(5), state.start.lng.toFixed(5), r.sport || t.sport, r.ask, r.seed, t.type, t.distanceKm].join(',');
+  // ?r=lat,lng,sport,lengte,seed,training,km,planner  (+ &w=lat,lng;lat,lng voor heuvelrondjes langs tussenpunten)
+  return location.origin + location.pathname + '?r=' + [state.start.lat.toFixed(5), state.start.lng.toFixed(5), r.sport || t.sport, r.ask, r.seed, t.type, t.distanceKm, r.src || 'ors'].join(',') +
+    (r.via ? '&w=' + r.via.map((v) => v.lat + ',' + v.lng).join(';') : '');
 }
 async function openShared() {
   const m = new URLSearchParams(location.search).get('r');
   if (!m) return false;
-  const [lat, lng, sport, ask, seed, type, km] = m.split(',');
+  const [lat, lng, sport, ask, seed, type, km, srcName] = m.split(',');
+  const w = new URLSearchParams(location.search).get('w');
+  const via = w ? w.split(';').map((x) => x.split(',').map(Number)).filter((x) => x.length === 2 && !x.some(isNaN)).map(([la, ln]) => ({ lat: la, lng: ln })) : null;
   if (!SPORTS[sport] || isNaN(+lat) || isNaN(+lng)) return false;
   Object.assign(state.training, { sport, type: TYPES[type] ? type : 'easy', distanceKm: +km || Math.round(+ask / 100) / 10, source: 'formulier', title: '' });
   renderForm();
@@ -397,7 +418,7 @@ async function openShared() {
   const run = async () => {
     try {
       setStatus('Gedeeld rondje ophalen…');
-      const r = await orsRoundTrip(state.start, sport, +ask, +seed);
+      const r = await planOne(state.start, sport, +ask, isNaN(+seed) ? seed : +seed, via && via.length ? via : null, srcName === 'gh' ? 'gh' : 'ors');
       await processCandidates([r], state.training, 'Dit is het rondje dat met je gedeeld is. Zoek gerust zelf nieuwe rondjes.');
     } catch (e) { showError(e, run); }
   };
@@ -489,6 +510,11 @@ $('#addrForm').addEventListener('submit', async (e) => {
     }));
   } catch { list.innerHTML = '<li class="mute" style="padding:10px 12px;font-size:14px">Adres zoeken lukt nu niet. Tik op de kaart om je start te kiezen.</li>'; }
 });
+$('#btnPick').addEventListener('click', () => {
+  state.pickArmed = true; $('#map').classList.add('picking');
+  setStatus('Tik op de kaart om je startpunt te kiezen.');
+  if (window.innerWidth <= 860) $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
 $('#btnLocate').addEventListener('click', locate);
 $('#btnGo').addEventListener('click', go);
 $('#results').addEventListener('click', (e) => {
@@ -524,14 +550,15 @@ function showTab(id) {
 ['run', 'bike', 'src'].forEach((k) => $('#tab-' + k).addEventListener('click', () => showTab(k)));
 $('#btnSettings').addEventListener('click', () => {
   $('#orsKey').value = Store.get('orsKey', ''); $('#thrPace').value = Store.get('thrPace', ''); $('#ftp').value = Store.get('ftp', ''); $('#kg').value = Store.get('kg', ''); $('#cartoKey').value = Store.get('cartoKey', '');
-  const sc = src(); $('#srcElevation').value = sc.elevation; $('#srcWeather').value = sc.weather; $('#srcMap').value = sc.map;
+  const sc = src(); $('#srcRouter').value = sc.router; $('#ghKey').value = Store.get('ghKey', ''); $('#srcElevation').value = sc.elevation; $('#srcWeather').value = sc.weather; $('#srcMap').value = sc.map;
   showTab(state.training.sport === 'run' ? 'run' : 'bike');
   $('#settings').showModal();
 });
 $('#btnSave').addEventListener('click', () => {
   Store.set('orsKey', $('#orsKey').value.trim()); Store.set('thrPace', $('#thrPace').value.trim()); Store.set('ftp', $('#ftp').value.trim()); Store.set('kg', $('#kg').value.trim());
   const ck = $('#cartoKey').value.trim(), oldMap = src().map;
-  Store.set('src', { elevation: $('#srcElevation').value, weather: $('#srcWeather').value, map: $('#srcMap').value });
+  Store.set('src', { router: $('#srcRouter').value, elevation: $('#srcElevation').value, weather: $('#srcWeather').value, map: $('#srcMap').value });
+  Store.set('ghKey', $('#ghKey').value.trim());
   if (ck !== Store.get('cartoKey', '') || oldMap !== src().map) { Store.set('cartoKey', ck); if (window.__setTiles) window.__setTiles(); }
   pre.wxKey = ''; prefetch(0);
   if (state.routes.length) { state.routes.forEach((r) => { r.plan = buildPlan(r, state.training, state.ctx); }); renderResults(); }
@@ -539,7 +566,7 @@ $('#btnSave').addEventListener('click', () => {
 });
 
 // Testhaakjes (alleen voor ontwikkeling)
-window.Rondje = { smoothProfile, weatherAdvice, prefs, buildPlan, bikeSpeed, runPace, parseTrainingText, parseIcs, Enrichers, scoreAndPick, advise, toGpx, state, renderResults, clusterPoints, headwindHalves };
+window.Rondje = { routeTime, smoothProfile, weatherAdvice, prefs, buildPlan, bikeSpeed, runPace, parseTrainingText, parseIcs, Enrichers, scoreAndPick, advise, toGpx, state, renderResults, clusterPoints, headwindHalves };
 
 if (Date.now() - (Store.get('betaClosed', 0) || 0) < 14 * 864e5) $('#betaBar').hidden = true;
 $('#betaClose').addEventListener('click', () => { $('#betaBar').hidden = true; Store.set('betaClosed', Date.now()); });

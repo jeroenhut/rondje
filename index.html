@@ -37,6 +37,7 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
   </div>
+  <div class="road" aria-hidden="true"><span class="mover runner"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2.2"/><path d="M8 21l3-6 3 2v5M5 11l3-3h5l2 3 3 1M11 15l-2-5"/></svg></span><span class="mover biker"><svg viewBox="0 0 32 24" aria-hidden="true"><circle cx="7" cy="17" r="5"/><circle cx="25" cy="17" r="5"/><path d="M7 17l5-8h8l5 8M12 9l4 8h-9M18 5h3M15 9l-2-3"/><circle cx="17" cy="3" r="2"/></svg></span></div>
 </header>
 
 <main class="wrap">
@@ -151,6 +152,7 @@
       <fieldset class="theme">
         <legend><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Start</legend>
         <div class="row" style="flex-wrap:wrap">
+          <button class="ghost" id="btnPick" type="button" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7v6M9 10h6"/></svg>Kies op kaart</button>
           <button class="ghost" id="btnLocate" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>Mijn locatie</button>
           <span class="loc mute" id="locText">Nog geen startpunt. Gebruik je locatie, zoek een adres of tik op de kaart.</span>
         </div>
@@ -235,6 +237,9 @@
     </div>
 
     <div class="pane" id="pane-src" role="tabpanel" aria-labelledby="tab-src" hidden>
+      <div><label class="lbl" for="srcRouter">Routeplanner</label>
+        <select id="srcRouter"><option value="both">openrouteservice + GraphHopper</option><option value="ors">Alleen openrouteservice</option><option value="gh">Alleen GraphHopper</option></select>
+        <p class="mute hint">Met beide krijg je meer verschillende rondjes, en werkt het zoeken ook als één van de twee even niet bereikbaar is.</p></div>
       <div><label class="lbl" for="srcElevation">Hoogtemeters</label>
         <select id="srcElevation"><option value="ors">Routeplanner, gefilterd</option><option value="openmeteo">Open-Meteo (Copernicus)</option></select>
         <p class="mute hint">Beide worden gladgestreken; kleine schommelingen tellen niet als klimmen.</p></div>
@@ -245,6 +250,8 @@
       <details class="keys"><summary>Eigen API-sleutels</summary>
         <div><label class="lbl" for="orsKey">OpenRouteService (routes)</label><input type="password" id="orsKey" autocomplete="off" placeholder="Leeg: ingebouwde sleutel">
           <p class="mute hint">Gratis via <a href="https://openrouteservice.org/dev/#/signup" target="_blank" rel="noopener">openrouteservice.org</a>.</p></div>
+        <div><label class="lbl" for="ghKey">GraphHopper (routes)</label><input type="password" id="ghKey" autocomplete="off" placeholder="Leeg: ingebouwde sleutel">
+          <p class="mute hint">Gratis via <a href="https://www.graphhopper.com/" target="_blank" rel="noopener">graphhopper.com</a>.</p></div>
         <div><label class="lbl" for="cartoKey">CARTO (kaart)</label><input type="password" id="cartoKey" autocomplete="off" placeholder="Leeg: ingebouwde sleutel">
           <p class="mute hint">Gratis via <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noopener">carto.com</a>.</p></div>
       </details>

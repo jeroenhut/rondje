@@ -98,3 +98,32 @@ def test_profiel_link(desktop):
     desktop.wait_for_function('() => window.Rondje')
     desktop.click('#btnSettings')
     assert desktop.input_value('#thrPace') == '4:10'
+
+
+def test_zoveel_mogelijk_hoogtemeters_gebruikt_heuvelzoeker(desktop):
+    open_app(desktop)
+    desktop.locator('[data-key=hills] [data-v=hilly]').click()
+    search(desktop, '20 km hardlopen duurloop')
+    info = desktop.evaluate("() => ({ heuvel: Rondje.state.routes.filter(r => r.hillFinder).length, bronnen: [...new Set(Rondje.state.routes.map(r => r.src))] })")
+    assert info['heuvel'] >= 1, info
+
+
+def test_tijd_met_wind(desktop):
+    open_app(desktop)
+    search(desktop, '50 km racefiets rustig')
+    est = desktop.evaluate("() => Rondje.state.routes[0].est")
+    assert est['time'] > 3600 and est['vHead'] and est['vTail'] and est['vHead'] < est['vTail']
+    assert 'tegen de wind' in desktop.text_content('.windline')
+
+
+def test_kaartklik_wist_rondjes_niet(desktop):
+    open_app(desktop)
+    search(desktop)
+    start = desktop.evaluate("() => Rondje.state.start")
+    box = desktop.locator('#map').bounding_box()
+    desktop.mouse.click(box['x'] + 80, box['y'] + 120)
+    assert desktop.locator('.rcard').count() == 3
+    assert desktop.evaluate("() => Rondje.state.start") == start
+    desktop.click('#btnPick')
+    desktop.mouse.click(box['x'] + 80, box['y'] + 120)
+    assert desktop.evaluate("() => Rondje.state.start") != start

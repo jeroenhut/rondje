@@ -99,6 +99,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
     <div class="src">
       <div><b>OpenStreetMap</b>De kaart, wegen, paden, ondergrond en stoplichten, door vrijwilligers wereldwijd bijgehouden.</div>
       <div><b>openrouteservice (HeiGIT)</b>Plant de rondjes en levert hoogtedata en ondergrond per stuk weg.</div>
+      <div><b>GraphHopper</b>Tweede routeplanner: extra rondjes om uit te kiezen, en reserve als openrouteservice niet bereikbaar is.</div>
       <div><b>Overpass API</b>Zoekt de stoplichten in het gebied van je rondjes op in OpenStreetMap.</div>
       <div><b>CARTO</b>De rustige kaartstijl (licht en donker) waar de routes op getekend worden.</div>
       <div><b>Photon (komoot)</b>Zoekt adressen en plaatsen op als je een andere startlocatie kiest.</div>
@@ -117,6 +118,8 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
       <li><b>Populaire routes:</b> de heatmap van Strava is niet openlijk beschikbaar voor andere apps, dus die gebruikt Trainingsrondje niet. De fietsprofielen van de routeplanner geven wel voorrang aan bewegwijzerde fietsroutes uit OpenStreetMap.</li>
       <li><b>Wind:</b> een rondje andersom lopen of rijden verandert niet waar de wind vandaan komt. Trainingsrondje kiest daarom rondjes waarvan het verste punt in de richting ligt die jij wilt.</li>
       <li><b>Kledingadvies</b> gaat uit van de laagste gevoelstemperatuur tijdens je training. Op de fiets rekent Trainingsrondje een paar graden kouder door je eigen snelheid. Heb je het snel koud of warm, dan stel je dat in bij de geavanceerde opties.</li>
+      <li><b>Heuvelzoeker:</b> routeplanners zoeken zelf geen hellingen op. Kies je voor zoveel mogelijk hoogtemeters, dan haalt Trainingsrondje een hoogtekaart van de omgeving op, kiest de hoogste en steilste plekken en plant een rondje langs twee of drie daarvan.</li>
+      <li><b>Wind en tijd:</b> per stuk van 250 m rekent Trainingsrondje uit hoe hard je gaat bij gelijke inspanning, met en zonder wind. Zo zie je de geschatte tijd, wat de wind kost, en je snelheid tegen en met de wind.</li>
       <li><b>Hoogtemeters</b> komen uit een hoogtemodel met een raster van ongeveer 90 m. Die ruwe data schommelt, dus Trainingsrondje strijkt het profiel glad en telt alleen stijgingen van meer dan 3 m. In de instellingen kun je Open-Meteo (Copernicus-hoogtemodel) als andere bron kiezen.</li>
       <li><b>Kaart:</b> de kaartstijl komt van CARTO. Lukt dat niet, dan valt de app terug op een rustiger gemaakte OpenStreetMap-kaart.</li>
       <li><b>Datakwaliteit:</b> stoplichten en ondergrond zijn zo goed als OpenStreetMap op die plek. In Nederland is dat meestal uitstekend, elders soms minder.</li>

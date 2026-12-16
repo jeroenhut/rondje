@@ -7,7 +7,7 @@
 const rel = (all, f, r) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v); return hi > lo ? (f(r) - lo) / (hi - lo) : 0.5; };
 const Scorers = [
   { name: 'afstand', weight: () => 5, score: (r, t) => Math.max(0, 1 - Math.abs(r.distance / (t.distanceKm * 1000) - 1) * 4) },
-  { name: 'hoogte', weight: (t) => t.hills === 'any' ? 0 : 2, score: (r, t, all) => {
+  { name: 'hoogte', weight: (t) => t.hills === 'any' ? (t.type === 'hills' ? 2 : 0) : t.hills === 'hilly' ? 5 : 2, score: (r, t, all) => {
       const n = rel(all, (x) => x.ascent / (x.distance / 1000), r);
       return t.hills === 'hilly' ? n : 1 - n; } },
   { name: 'ondergrond', weight: (t) => effSurface(t) === 'any' ? 0.5 : (t.sport === 'road' ? 3 : t.sport === 'gravel' ? 5 : 2), score: (r, t) => {
@@ -83,6 +83,7 @@ function advise(r, all, t, ctx) {
     if (t.type === 'interval') (r.stretch.len >= 800 ? pros : cons).push(line);
     else if (r.stretch.len >= 2000) pros.push('Lange ononderbroken stukken (' + fmtKm(r.stretch.len) + ')');
   }
+  if (r.hillFinder) pros.push('Gepland langs de heuvels in de buurt');
   // Klim
   if (r.climb && (t.type === 'hills' || t.hills === 'hilly') && r.climb.gain >= 8 && r.climb.grade >= 1.5)
     pros.push('Klim van ' + fmtKm(r.climb.len) + ', +' + Math.round(r.climb.gain) + ' m (' + r.climb.grade.toFixed(1).replace('.', ',') + '%) na ' + fmtKm(r.climb.from));
@@ -307,4 +308,24 @@ function buildPlan(r, t, ctx) {
   const label = iv.reps + '× ' + iv.value + ' ' + iv.unit + (ownPace || ownWatt ? ' op eigen doel' : ' ' + z.name);
   const time = needed > 0 ? Math.max(total, needed) : total;
   return { title: label, summary: (mode === 'route' ? 'Elke herhaling op een ' + (r.signals ? 'stuk zonder stoplicht' : 'recht stuk zonder scherpe bocht') : 'Alles op het gele stuk, heen en terug'), steps, notes, marks };
+}
+
+
+/* ---------- 7c. Tijd met wind en hellingen ---------- */
+// Per stuk van 250 m: hoe hard ga je bij gelijke inspanning, met en zonder wind? Fietsen: vermogensmodel;
+// hardlopen: vuistregels. Levert de geschatte tijd, wat de wind kost of oplevert, en je snelheid tegen/met de wind.
+function routeTime(r, t, ctx) {
+  const a = athlete(), run = t.sport === 'run', wind = ctx && ctx.wind;
+  const ftp = a.ftp || 200, P = ftp * (t.type === 'easy' ? 0.62 : t.type === 'long' ? 0.7 : 0.75);
+  const base = (a.thr || 300) * (t.type === 'easy' ? 1.3 : t.type === 'long' ? 1.22 : 1.15);   // s/km
+  const total = r.cum[r.cum.length - 1], step = 250;
+  let tw = 0, t0 = 0, head = { s: 0, d: 0 }, tail = { s: 0, d: 0 };
+  for (let d = 0; d < total; d += step) {
+    const e = Math.min(total, d + step), len = e - d, info = segInfo(r, d, e, wind), flat = { grade: info.grade, hw: 0 };
+    const v = run ? 3600 / runPace(base, info.grade, info.hw) : bikeSpeed(P, info.grade, info.hw, t.sport, a.kg);        // km/u
+    const v0 = run ? 3600 / runPace(base, flat.grade, 0) : bikeSpeed(P, flat.grade, 0, t.sport, a.kg);
+    tw += len / 1000 / v * 3600; t0 += len / 1000 / v0 * 3600;
+    if (info.hw > 6) { head.s += v * len; head.d += len; } else if (info.hw < -6) { tail.s += v * len; tail.d += len; }
+  }
+  return { time: tw, calm: t0, windCost: tw - t0, vHead: head.d > 500 ? head.s / head.d : null, vTail: tail.d > 500 ? tail.s / tail.d : null };
 }

@@ -5,7 +5,14 @@ import json, math, random, time, re, urllib.parse
 def fake_route(body):
     b = json.loads(body)
     lng, lat = b['coordinates'][0]
-    L = b['options']['round_trip']['length']; seed = b['options']['round_trip']['seed']
+    if 'options' in b:
+        L = b['options']['round_trip']['length']; seed = b['options']['round_trip']['seed']
+    else:
+        # route langs tussenpunten (heuvelzoeker): lengte ≈ omtrek × 1,3
+        cs = b['coordinates']; L = 0
+        for (x1, y1), (x2, y2) in zip(cs, cs[1:]):
+            L += math.hypot((x2 - x1) * 111320 * math.cos(math.radians(y1)), (y2 - y1) * 110540)
+        L *= 1.3; seed = 9
     rnd = random.Random(seed)
     # loop with radius so perimeter ~ L*rnd factor
     f = 0.85 + rnd.random() * 0.3
@@ -36,11 +43,27 @@ def fake_route(body):
 
 def handle_external(route, u):
     """Geeft True terug als dit verzoek is afgehandeld met nepdata."""
+    if 'open-meteo.com/v1/elevation' in u:
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+        lats = [float(x) for x in q['latitude'][0].split(',')]; lons = [float(x) for x in q['longitude'][0].split(',')]
+        ele = [40 + 150 * max(0, math.sin(la * 300) * math.cos(lo * 200)) for la, lo in zip(lats, lons)]
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'elevation': ele}))
+        return True
+    if 'graphhopper.com' in u:
+        b = json.loads(route.request.post_data)
+        body = {'coordinates': [b['points'][0]], 'options': {'round_trip': {'length': b.get('round_trip.distance', 20000), 'seed': (b.get('round_trip.seed') or 7) % 9 + 1}}}
+        f = fake_route(json.dumps(body))['features'][0]
+        coords = f['geometry']['coordinates']; pr = f['properties']
+        path = {'distance': pr['summary']['distance'], 'time': pr['summary']['duration'] * 1000, 'ascend': pr['ascent'], 'descend': pr['descent'],
+                'points': {'type': 'LineString', 'coordinates': coords},
+                'details': {'surface': [[0, 60, 'asphalt'], [60, 90, 'gravel'], [90, len(coords) - 1, 'asphalt']], 'road_class': [[0, 70, 'secondary'], [70, len(coords) - 1, 'cycleway']]},
+                'instructions': [{'sign': (k % 5) - 2, 'interval': [k * 4, k * 4 + 4], 'text': 'Ga naar Graafweg ' + str(k)} for k in range(30)]}
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'paths': [path]}))
+        return True
     if 'heigit' in u and 'directions' in u:
         route.fulfill(status=200, content_type='application/json', body=json.dumps(fake_route(route.request.post_data)))
         return True
     if 'overpass' in u and 'data=' in u:
-        import urllib.parse, re
         q = urllib.parse.unquote_plus(route.request.url.split('data=',1)[1])
         sb, wb, nb, eb = map(float, re.search(r'\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\)', q).groups())
         rnd = random.Random(7); els = []
@@ -50,7 +73,6 @@ def handle_external(route, u):
         route.fulfill(status=200, content_type='application/json', body=json.dumps({'elements': els}))
         return True
     if 'open-meteo' in u:
-        import time
         now = int(time.time()) // 3600 * 3600
         hrs = [now + 3600 * k for k in range(-6, 48)]
         H = {'time': hrs, 'temperature_2m': [1.5 - 0.1 * k for k in range(len(hrs))], 'apparent_temperature': [-2.5 - 0.1 * k for k in range(len(hrs))],

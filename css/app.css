@@ -274,3 +274,44 @@ header h1{font-size:30px;font-weight:800;letter-spacing:.2px}
   header .beta{display:none} /* de bètamelding staat er op de telefoon al onder */
   .iconbtn[href]{padding:0 10px!important;font-size:14px!important}
 }
+
+/* ---------- Formulier: elk thema een eigen kaart ---------- */
+.form{background:transparent!important;box-shadow:none!important;padding:0!important;gap:14px}
+.theme{background:var(--card);border-radius:18px;padding:16px 18px 18px;box-shadow:var(--shadow);gap:16px}
+.theme+.theme{border-top:0;padding-top:16px}
+.theme>legend{float:left;width:100%;margin:0 0 2px;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.theme>legend+*{clear:both}
+.formsum{background:var(--card);border-radius:18px;padding:12px 16px;box-shadow:var(--shadow)}
+#status{padding:0 4px}
+.surfnote{margin-top:4px;padding:12px 14px;line-height:1.5;border-radius:12px}
+.surfnote .li{vertical-align:-2px}
+.hint{line-height:1.45}
+/* Kop: logo op een wit plaatje, zodat het blauwe poppetje niet wegvalt */
+.hlogo{background:#fff;border-radius:14px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hlogo img{height:50px}
+/* De weg uit het logo, met een hardloper en een fietser die er rustig overheen bewegen */
+header::after{display:none}
+.road{position:relative;height:8px;overflow:visible;background:repeating-linear-gradient(90deg,var(--yellow) 0 26px,transparent 26px 44px) center/100% 2px no-repeat,var(--orange)}
+.mover{position:absolute;bottom:7px;left:0;color:#fff;opacity:.85;will-change:transform}
+.mover svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mover circle{fill:none}
+.runner svg{width:18px;height:18px}.runner svg circle:first-child{fill:currentColor}
+.biker svg{width:26px;height:20px}.biker svg circle:last-child{fill:currentColor}
+.runner{animation:move 46s linear infinite;animation-delay:-12s}
+.biker{animation:move 26s linear infinite}
+@keyframes move{from{transform:translateX(-40px)}to{transform:translateX(calc(100vw + 40px))}}
+@media (prefers-reduced-motion:reduce){.runner{animation:none;transform:translateX(18vw)}.biker{animation:none;transform:translateX(62vw)}}
+/* Donkere kaart iets lichter */
+.carto-dark{filter:brightness(1.75) contrast(.85) saturate(1.1)}
+#map.picking{cursor:crosshair;outline:3px solid var(--green);outline-offset:2px}
+@media(max-width:600px){
+  .theme{padding:12px 14px 14px;border-radius:14px;gap:12px}
+  .hlogo{padding:3px 5px;border-radius:10px}.hlogo img{height:34px}
+  .mover{bottom:6px}.runner svg{width:14px;height:14px}.biker svg{width:20px;height:16px}
+}
+.windline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:14px}
+.windline b{font-size:15px}
+.theme>legend:has(.fold[aria-expanded=false]){border-bottom:0;padding-bottom:0}
+/* Geselecteerde keuze: in donkere modus helderder blauw, anders valt hij weg tegen de donkere kaart */
+:root{--sel:light-dark(#15305F,#2F6BD3)}
+.seg button[aria-pressed=true]{background:var(--sel);border-color:var(--sel)}
