@@ -104,6 +104,7 @@ textarea{resize:vertical;min-height:64px}
 .addrlist button{width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 12px;min-height:44px;font-size:14px}
 .addrlist li:last-child button{border-bottom:0}.addrlist button:hover{background:var(--blue2)}
 .prefetch{margin:0;font-size:13px;min-height:1em}
+.surfnote{margin:0;font-size:13px;background:var(--blue2);border-radius:10px;padding:8px 10px}
 </style>
 <main class="wrap">
   <div class="betabar" id="betaBar" role="note">
@@ -201,7 +202,7 @@ textarea{resize:vertical;min-height:64px}
             <button data-v="hilly" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg><span class="lg">Zoveel mogelijk</span><span class="sm">Heuvels</span></button>
           </div>
         </div>
-        <div>
+        <div id="surfBox">
           <span class="lbl" id="lSurf">Ondergrond</span>
           <div class="seg" role="group" aria-labelledby="lSurf" data-key="surface">
             <button data-v="paved" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21L10 3M17 21L14 3M12 5v2M12 11v2M12 17v2"/></svg>Verhard</button>
@@ -209,6 +210,7 @@ textarea{resize:vertical;min-height:64px}
             <button data-v="unpaved" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21c2-6 9-6 7-11S9 5 12 3" stroke-dasharray="2 3"/><circle cx="18" cy="18" r="1"/><circle cx="4" cy="12" r="1"/></svg>Onverhard</button>
           </div>
         </div>
+        <p class="surfnote" id="surfNote" hidden></p>
         </div>
       </fieldset>
 
@@ -1202,8 +1204,12 @@ const Scorers = [
   { name: 'hoogte', weight: (t) => t.hills === 'any' ? 0 : 2, score: (r, t, all) => {
       const n = rel(all, (x) => x.ascent / (x.distance / 1000), r);
       return t.hills === 'hilly' ? n : 1 - n; } },
-  { name: 'ondergrond', weight: (t) => t.surface === 'any' ? 0.5 : 2, score: (r, t) =>
-      t.surface === 'unpaved' ? r.surface.unpaved : t.surface === 'paved' ? r.surface.paved : (t.sport === 'road' ? r.surface.paved : 0.5) },
+  { name: 'ondergrond', weight: (t) => effSurface(t) === 'any' ? 0.5 : (t.sport === 'road' ? 3 : 2), score: (r, t) => {
+      const e = effSurface(t);
+      // gravel: een mix is prima, maar hoe meer onverhard hoe beter (tot ±70%)
+      if (t.sport === 'gravel') return Math.min(1, r.surface.unpaved / 0.7);
+      return e === 'unpaved' ? r.surface.unpaved : e === 'paved' ? r.surface.paved : 0.5;
+    } },
   { name: 'herhaling', weight: (t) => prefs().avoidRepeat ? 3 : (t.type === 'long' ? 1.5 : 0.5), score: (r) => 1 - Math.min(1, r.repeatShare * 2) },
   { name: 'stoplichten', weight: (t) => ({ interval: 3, easy: 1, long: 0.8, hills: 1 }[t.type]) * (t.sport === 'run' ? 1 : 1.3),
     score: (r, t, all) => r.signals ? 1 - rel(all, (x) => (x.signals ? x.signals.length : 0) / (x.distance / 1000), r) : 0.5 },
@@ -1296,8 +1302,8 @@ function advise(r, all, t, ctx) {
     else pros.push('Wind vooral van opzij, heen en terug ongeveer gelijk');
   }
   // Ondergrond
-  if (r.surface.unknown < 0.6 && r.surface.paved > 0.9) pros.push('Vrijwel alles verhard');
-  if (r.surface.unknown < 0.6 && r.surface.unpaved > 0.3) (t.sport === 'road' || t.surface === 'paved' ? cons : pros).push(Math.round(r.surface.unpaved * 100) + '% onverhard');
+  if (r.surface.unknown < 0.6 && r.surface.paved > 0.9) (t.sport === 'gravel' ? cons : pros).push('Vrijwel alles verhard');
+  if (r.surface.unknown < 0.6 && r.surface.unpaved > 0.3) (effSurface(t) === 'paved' ? cons : pros).push(Math.round(r.surface.unpaved * 100) + '% onverhard');
   if (t.sport === 'road' && r.surface.unknown < 0.6 && r.surface.unpaved > 0.05 && r.surface.unpaved <= 0.3) cons.push('Check de onverharde stukjes voor je racefiets');
   // Vorm
   if (r.repeatShare > 0.25) (t.type === 'interval' ? pros : cons).push('Deels heen en terug over hetzelfde stuk');
@@ -1561,6 +1567,8 @@ function locate() {
 function setStatus(t) { $('#status').textContent = t; }
 
 const HILLS_TXT = { flat: 'vlak', any: 'hoogte maakt niet uit', hilly: 'heuvels' }, SURF_TXT = { paved: 'verhard', any: 'ondergrond maakt niet uit', unpaved: 'onverhard' };
+// Ondergrond volgt bij fietsen uit de fiets: racefiets = verhard, gravel = liefst onverhard. Alleen bij hardlopen kies je zelf.
+const effSurface = (t) => t.sport === 'road' ? 'paved' : t.sport === 'gravel' ? 'unpaved' : t.surface;
 const CHAR_TXT = { auto: 'past bij training', fast: 'snel', scenic: 'mooi & groen', quiet: 'rustig' };
 // 'auto': rustige trainingen mooi, de rest snel (weinig afslagen en kruisingen)
 const charOf = (t) => t.character && t.character !== 'auto' ? t.character : (t.type === 'easy' ? 'scenic' : 'fast');
@@ -1585,9 +1593,14 @@ function renderForm() {
     g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === t[k])));
   });
   $('#distance').value = t.distanceKm;
-  $('#routeSum').textContent = CHAR_TXT[t.character || 'auto'] + ' · ' + HILLS_TXT[t.hills] + ' · ' + SURF_TXT[t.surface];
+  $('#routeSum').textContent = CHAR_TXT[t.character || 'auto'] + ' · ' + HILLS_TXT[t.hills] + ' · ' + SURF_TXT[effSurface(t)];
   $('#charHint').textContent = (t.character === 'auto' || !t.character ? 'Nu: ' + CHAR_TXT[charOf(t)] + '. ' : '') + CHAR_HINT[charOf(t)];
   $('#formSumTxt').textContent = SPORTS[t.sport].label + ' · ' + String(t.distanceKm).replace('.', ',') + ' km · ' + TYPES[t.type].toLowerCase() + (t.intervals && t.type === 'interval' ? ' ' + t.intervals.reps + '×' + t.intervals.value + ' ' + t.intervals.unit : '');
+  $('#surfBox').hidden = t.sport !== 'run';
+  $('#surfNote').hidden = t.sport === 'run';
+  $('#surfNote').innerHTML = t.sport === 'road'
+    ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21L10 3M17 21L14 3M12 5v2M12 11v2M12 17v2"/></svg><b>Ondergrond: verhard.</b> Met de racefiets zoekt Trainingsrondje alleen asfalt en klinkers.'
+    : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21c2-6 9-6 7-11S9 5 12 3" stroke-dasharray="2 3"/></svg><b>Ondergrond: liefst onverhard.</b> Met de gravelfiets krijgen rondjes met veel onverharde stukken voorrang.';
   const showIv = t.type === 'interval';
   $('#ivBox').hidden = !showIv;
   if (showIv) {
