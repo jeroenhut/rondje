@@ -2,7 +2,7 @@
    - Eigen bestanden: eerst netwerk (zodat je altijd de nieuwste versie krijgt), bij geen bereik uit de cache.
    - Bibliotheken en lettertypes van CDN's: uit de cache, want die veranderen niet.
    - API's (routes, weer, stoplichten, adressen) en kaarttegels: altijd live, nooit uit de cache. */
-const CACHE = 'trainingsrondje-v12';
+const CACHE = 'trainingsrondje-v13';
 const SHELL = ['./', 'index.html', 'over.html', 'css/app.css', 'assets/vstf-logo-klein.png', 'js/basis.js', 'js/routes.js', 'js/data.js', 'js/kenmerken.js', 'js/keuze.js', 'js/figuren.js', 'js/ui.js', 'manifest.json', 'icon.png'];
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

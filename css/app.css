@@ -306,9 +306,9 @@ header::after{display:none}
 .mover svg{transition:transform .25s ease}
 .biker.wheelie svg{transform:rotate(-22deg);transform-origin:20% 85%}
 .runner.sprint svg{transform:skewX(-8deg)}
-.bubble{position:absolute;bottom:100%;left:50%;transform:translateX(-30%);margin-bottom:4px;white-space:nowrap;background:#fff;color:#15305F;font:700 12px/1.2 'Baloo 2',Inter,sans-serif;padding:4px 8px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:pop .2s ease-out}
+.bubble{position:absolute;bottom:100%;left:50%;transform:translateX(var(--bx,-30%));margin-bottom:4px;white-space:nowrap;background:#fff;color:#15305F;font:700 12px/1.2 'Baloo 2',Inter,sans-serif;padding:4px 8px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:pop .2s ease-out}
 .bubble::after{content:'';position:absolute;top:100%;left:24%;border:5px solid transparent;border-top-color:#fff}
-@keyframes pop{from{opacity:0;transform:translateX(-30%) scale(.6)}}
+@keyframes pop{from{opacity:0;transform:translateX(var(--bx,-30%)) scale(.6)}}
 .egg-finish{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:1000;background:#15305F;color:#fff;border:3px solid #F6D21E;border-radius:18px;padding:18px 22px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);animation:pop2 .35s cubic-bezier(.2,1.4,.4,1);max-width:86vw;transition:opacity .5s}
 .egg-finish svg{width:44px;height:44px;color:#F6D21E}.egg-finish b{font:800 24px 'Baloo 2',sans-serif;color:#F6D21E}.egg-finish span{font-size:14px;opacity:.9}
 .egg-finish.weg{opacity:0}
@@ -331,3 +331,8 @@ header::after{display:none}
 /* Geselecteerde keuze: in donkere modus helderder blauw, anders valt hij weg tegen de donkere kaart */
 :root{--sel:light-dark(#15305F,#2F6BD3)}
 .seg button[aria-pressed=true]{background:var(--sel);border-color:var(--sel)}
+/* Hardloper, fietser, ballonnetjes en confetti mogen nooit buiten het scherm uitsteken:
+   anders maakt iOS de pagina breder en zoomt de hele pagina stap voor stap uit */
+html,body{overflow-x:clip;max-width:100%}
+header{overflow:clip}
+.road{overflow-x:clip;overflow-y:visible}

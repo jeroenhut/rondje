@@ -92,10 +92,12 @@
   function bubble(mover, text) {
     const old = mover.querySelector('.bubble'); if (old) old.remove();
     const b = document.createElement('span'); b.className = 'bubble'; b.textContent = text; mover.appendChild(b);
-    // aan de rand van het scherm de ballon naar binnen laten wijzen
-    const r = b.getBoundingClientRect();
-    if (r.right > innerWidth - 6) b.style.transform = 'translateX(' + (-(r.right - innerWidth + 6) - r.width * 0.3) + 'px)';
-    else if (r.left < 6) b.style.transform = 'translateX(' + (6 - r.left - r.width * 0.3) + 'px)';
+    // aan de rand van het scherm de ballon naar binnen schuiven (gemeten zonder transform, die animeert nog)
+    const m = mover.getBoundingClientRect(), w = b.offsetWidth, base = m.left + m.width / 2;
+    let x = -0.3 * w;
+    if (base + x + w > innerWidth - 6) x = innerWidth - 6 - w - base;
+    if (base + x < 6) x = 6 - base;
+    b.style.setProperty('--bx', x + 'px');
     setTimeout(() => b.remove(), 2200);
   }
   function boost(mover, key, cls) {
