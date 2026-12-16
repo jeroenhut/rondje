@@ -1,0 +1,10 @@
+{
+  "name": "Rondje",
+  "short_name": "Rondje",
+  "description": "Hardloop- en fietsrondjes vanaf je locatie, passend bij je training.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4F6FB",
+  "theme_color": "#1D4ED8",
+  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]
+}
