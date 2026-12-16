@@ -128,15 +128,19 @@ async function planOne(start, sport, lengthM, seed, via, prefer) {
 // de heuvelachtigste plekken kiezen, en een rondje plannen langs 2–3 van die plekken.
 async function hillWaypoints(start, lengthM, count) {
   const R = lengthM / (2 * Math.PI) * 1.05;                         // straal van een rond rondje van deze lengte
-  const kx = 111320 * Math.cos(start.lat * Math.PI / 180), ky = 110540, N = 10, span = R * 2.6;
+  const kx = 111320 * Math.cos(start.lat * Math.PI / 180), ky = 110540, N = 14, span = R * 2.6;   // 14×14 punten, in twee verzoeken
   const pts = [];
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const dx = (j - (N - 1) / 2) / (N - 1) * span, dy = (i - (N - 1) / 2) / (N - 1) * span;
     pts.push({ i, j, dx, dy, lat: start.lat + dy / ky, lng: start.lng + dx / kx });
   }
-  const res = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + pts.map((p) => p.lat.toFixed(4)).join(',') + '&longitude=' + pts.map((p) => p.lng.toFixed(4)).join(','));
-  if (!res.ok) throw new Error('hoogtekaart');
-  const ele = (await res.json()).elevation;
+  const ele = [];
+  for (let k = 0; k < pts.length; k += 100) {
+    const part = pts.slice(k, k + 100);
+    const res = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + part.map((p) => p.lat.toFixed(4)).join(',') + '&longitude=' + part.map((p) => p.lng.toFixed(4)).join(','));
+    if (!res.ok) throw new Error('hoogtekaart');
+    ele.push(...(await res.json()).elevation);
+  }
   pts.forEach((p, k) => { p.e = ele[k]; });
   const at = (i, j) => pts[i * N + j];
   const lo = Math.min(...ele), hi = Math.max(...ele);
@@ -146,15 +150,18 @@ async function hillWaypoints(start, lengthM, count) {
     let diff = 0, n = 0;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = (a || b) && at(p.i + a, p.j + b); if (q) { diff += Math.abs(p.e - q.e); n++; } }
     p.dist = Math.hypot(p.dx, p.dy); p.ang = Math.atan2(p.dy, p.dx);
-    p.score = 0.6 * (p.e - lo) / (hi - lo) + 0.4 * Math.min(1, (diff / Math.max(1, n)) / 25);
+    p.score = 0.45 * (p.e - lo) / (hi - lo) + 0.55 * Math.min(1, (diff / Math.max(1, n)) / 20);   // steilte telt iets zwaarder dan hoogte
   }
-  const ring = pts.filter((p) => p.dist > R * 0.45 && p.dist < R * 1.5).sort((a, b) => b.score - a.score).slice(0, 14);
+  const ring = pts.filter((p) => p.dist > R * 0.4 && p.dist < R * 1.5).sort((a, b) => b.score - a.score).slice(0, 16);
   // combinaties van 2 of 3 plekken, op volgorde rond de start, met een omtrek die past bij de gevraagde lengte
   const combos = [];
   const per = (c) => { const s = [{ dx: 0, dy: 0 }, ...c, { dx: 0, dy: 0 }]; let L = 0; for (let k = 1; k < s.length; k++) L += Math.hypot(s[k].dx - s[k - 1].dx, s[k].dy - s[k - 1].dy); return L * 1.3; };
   for (let a = 0; a < ring.length; a++) for (let b = a + 1; b < ring.length; b++) {
     combos.push([ring[a], ring[b]]);
-    for (let c = b + 1; c < ring.length; c++) combos.push([ring[a], ring[b], ring[c]]);
+    for (let c = b + 1; c < ring.length; c++) {
+      combos.push([ring[a], ring[b], ring[c]]);
+      for (let d = c + 1; d < ring.length; d++) combos.push([ring[a], ring[b], ring[c], ring[d]]);   // tot 4 heuvels per rondje
+    }
   }
   const ok = combos.map((c) => c.slice().sort((x, y) => x.ang - y.ang)).map((c) => ({ c, L: per(c), s: c.reduce((t, p) => t + p.score, 0) / c.length }))
     .filter((x) => x.L > lengthM * 0.7 && x.L < lengthM * 1.3)
@@ -176,7 +183,7 @@ async function getCandidates(start, t, onProgress) {
   const router = routerOf();
   const wantHills = t.hills === 'hilly' || t.type === 'hills';
   const out = [];
-  let done = 0, total = n + (router === 'both' ? 3 : 0) + (wantHills ? 3 : 0);
+  let done = 0, total = n + (router === 'both' ? 3 : 0) + (wantHills ? 4 : 0);
   // Eén kandidaat: maximaal twee keer bijsturen op lengte (de routeplanner schiet er vaak naast).
   const one = async (seed, delay, prefer) => {
     await new Promise((r) => setTimeout(r, delay));
@@ -208,10 +215,10 @@ async function getCandidates(start, t, onProgress) {
   };
   const jobs = Array.from({ length: n }, (_, i) => one(i + 1, i * 350, router === 'gh' ? 'gh' : 'ors'));
   if (router === 'both') jobs.push(...[1, 2, 3].map((seed, i) => one(100 + seed, 200 + i * 400, 'gh')));
-  if (wantHills) jobs.push(hillWaypoints(start, target, 3).then((sets) => {
-    total -= 3 - sets.length;
+  if (wantHills) jobs.push(hillWaypoints(start, target, 4).then((sets) => {
+    total -= 4 - sets.length;
     return Promise.all(sets.map((via, k) => hill(via, k)));
-  }).catch(() => { total -= 3; }));
+  }).catch(() => { total -= 4; }));
   await Promise.all(jobs);
   const okFn = () => out.filter((r) => !r.error);
   const good = () => okFn().filter((r) => Math.abs(r.distance / target - 1) <= 0.15);

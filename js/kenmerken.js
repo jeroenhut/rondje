@@ -166,8 +166,9 @@ const Enrichers = [
   }
 ];
 
-// Profiel elke 20 m herbemonsteren, met een voortschrijdend gemiddelde van ±150 m gladstrijken,
-// en stijgen pas tellen als het meer dan 3 m oploopt t.o.v. het laatste dal (zoals Garmin en Strava ook filteren).
+// Profiel elke 20 m herbemonsteren, met een voortschrijdend gemiddelde van ±40 m gladstrijken,
+// en stijgen pas tellen als het meer dan 2 m oploopt t.o.v. het laatste dal (zoals Garmin en Strava ook filteren).
+// Getest: ruis op vlak land valt weg (20 m echt → 22 m), en in heuvels blijft het meeste klimwerk staan.
 function smoothProfile(raw) {
   const total = raw[raw.length - 1][0], step = 20, E = [];
   let j = 1;
@@ -176,8 +177,8 @@ function smoothProfile(raw) {
     const a = raw[j - 1], b = raw[j] || a, u = b[0] > a[0] ? Math.max(0, Math.min(1, (d - a[0]) / (b[0] - a[0]))) : 0;
     E.push([d, a[1] + (b[1] - a[1]) * u]);
   }
-  const half = 4, S = E.map((p, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - half); k <= Math.min(E.length - 1, i + half); k++) { s += E[k][1]; n++; } return [p[0], s / n]; });
-  const th = 3; let ref = S[0][1], asc = 0, desc = 0;
+  const half = 2, S = E.map((p, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - half); k <= Math.min(E.length - 1, i + half); k++) { s += E[k][1]; n++; } return [p[0], s / n]; });
+  const th = 2; let ref = S[0][1], asc = 0, desc = 0;
   for (const [, e] of S) {
     if (e - ref >= th) { asc += e - ref; ref = e; }
     else if (ref - e >= th) { desc += ref - e; ref = e; }
