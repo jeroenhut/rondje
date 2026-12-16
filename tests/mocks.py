@@ -49,6 +49,25 @@ def handle_external(route, u):
         ele = [40 + 150 * max(0, math.sin(la * 300) * math.cos(lo * 200)) for la, lo in zip(lats, lons)]
         route.fulfill(status=200, content_type='application/json', body=json.dumps({'elevation': ele}))
         return True
+    if 'brouter.de' in u:
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+        pts = [[float(x) for x in p.split(',')] for p in q['lonlats'][0].split('|')]
+        if len(pts) == 1:
+            body = {'coordinates': pts, 'options': {'round_trip': {'length': float(q['roundTripDistance'][0]) * 5.2, 'seed': int(q['direction'][0]) % 9 + 1}}}
+        else:
+            body = {'coordinates': pts}
+        f = fake_route(json.dumps(body))['features'][0]
+        coords = f['geometry']['coordinates']; pr = f['properties']
+        hdr = ["Longitude", "Latitude", "Elevation", "Distance", "CostPerKm", "ElevCost", "TurnCost", "NodeCost", "InitialCost", "WayTags", "NodeTags", "Time", "Energy"]
+        msgs = [hdr]
+        for k in range(10, len(coords), 10):
+            c = coords[k]
+            tags = 'highway=track surface=gravel' if 40 <= k < 70 else 'highway=secondary surface=asphalt'
+            msgs.append([str(round(c[0] * 1e6)), str(round(c[1] * 1e6)), '5', '300', '1000', '0', '0', '0', '0', tags, '', '60', '100'])
+        props = {'track-length': str(round(pr['summary']['distance'])), 'filtered ascend': str(round(pr['ascent'])), 'total-time': str(round(pr['summary']['duration'])),
+                 'messages': msgs, 'voicehints': [[k * 4, [2, 5, 3, 6, 14][k % 5], 2, 100, 90] for k in range(1, 28)]}
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': props, 'geometry': {'type': 'LineString', 'coordinates': coords}}]}))
+        return True
     if 'graphhopper.com' in u:
         b = json.loads(route.request.post_data)
         body = {'coordinates': [b['points'][0]], 'options': {'round_trip': {'length': b.get('round_trip.distance', 20000), 'seed': (b.get('round_trip.seed') or 7) % 9 + 1}}}

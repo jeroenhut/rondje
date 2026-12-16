@@ -113,11 +113,56 @@ async function ghRoute(start, sport, lengthM, seed, via) {
   });
 }
 
-// Welke planner(s) gebruiken we? (Instellingen › Bronnen)
-const routerOf = () => src().router || 'both';
+/* ---------- 4d. BRouter: hoofdplanner voor fietsen (profielen voor racefiets en gravel) ---------- */
+// Openbare server van brouter.de, geen sleutel nodig. Rondjes via engineMode=4; de lengte is ongeveer 5,2 × roundTripDistance.
+const BROUTER_PROFILE = { road: 'fastbike', gravel: 'gravel' };
+const BR_TURN = { 2: [0, 'Sla linksaf'], 3: [4, 'Flauwe bocht naar links'], 4: [2, 'Scherp linksaf'], 5: [1, 'Sla rechtsaf'], 6: [5, 'Flauwe bocht naar rechts'],
+  7: [3, 'Scherp rechtsaf'], 8: [12, 'Houd links aan'], 9: [13, 'Houd rechts aan'], 10: [2, 'Keer om'], 11: [2, 'Keer om'], 12: [3, 'Keer om'], 14: [7, 'Neem de rotonde'], 15: [7, 'Neem de rotonde'] };
+async function brouterRoute(start, sport, lengthM, seed, via) {
+  const prof = BROUTER_PROFILE[sport];
+  if (!prof) throw new Error('BRouter: alleen voor fietsen');
+  const pts = [[start.lng, start.lat], ...(via || []).map((v) => [v.lng, v.lat])];
+  if (via) pts.push([start.lng, start.lat]);
+  let url = 'https://brouter.de/brouter?lonlats=' + pts.map((p) => p[0].toFixed(6) + ',' + p[1].toFixed(6)).join('|') + '&profile=' + prof + '&alternativeidx=0&format=geojson&timode=2';
+  const dir = Math.round(((typeof seed === 'number' ? seed : 1) * 137.5) % 360);
+  if (!via) url += '&engineMode=4&roundTripDistance=' + Math.round(lengthM / 5.2) + '&direction=' + dir;
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 25000);
+  const res = await fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+  const txt = await res.text();
+  let j; try { j = JSON.parse(txt); } catch { throw new Error('BRouter: ' + txt.slice(0, 80)); }
+  const f = j.features[0], p = f.properties, coords = f.geometry.coordinates;
+  // WayTags per stukje weg omzetten naar ondergrond- en wegtypecodes (zelfde codes als openrouteservice)
+  const hdr = p.messages[0], iLon = hdr.indexOf('Longitude'), iLat = hdr.indexOf('Latitude'), iTags = hdr.indexOf('WayTags');
+  const surf = [], way = [];
+  let ci = 0, prev = 0;
+  for (const m of p.messages.slice(1)) {
+    const lon = +m[iLon] / 1e6, lat = +m[iLat] / 1e6;
+    while (ci < coords.length - 1 && (Math.abs(coords[ci][0] - lon) > 2e-6 || Math.abs(coords[ci][1] - lat) > 2e-6)) ci++;
+    const tags = m[iTags] || '', hw = (tags.match(/highway=(\w+)/) || [])[1] || '', sf = (tags.match(/surface=(\w+)/) || [])[1] || '';
+    const tt = (tags.match(/tracktype=(\w+)/) || [])[1];
+    let sc = GH_SURFACE[sf] ?? 0;
+    if (!sf && hw === 'track' && tt === 'grade1') sc = 1;
+    if (ci > prev) { surf.push([prev, ci, sc]); way.push([prev, ci, GH_WAYTYPE[hw] ?? 0]); prev = ci; }
+  }
+  const steps = (p.voicehints || []).filter((v) => BR_TURN[v[1]]).map((v) => {
+    const [type, text] = BR_TURN[v[1]];
+    return { type, i: v[0], text: v[1] >= 14 && v[2] ? text + ', afslag ' + v[2] : text };
+  });
+  return trimSpurs({
+    seed, ask: Math.round(lengthM), sport, via: via || null, src: 'brouter',
+    coords, distance: +p['track-length'], duration: +p['total-time'], ascent: +p['filtered ascend'] || 0, descent: 0,
+    extras: { surface: { values: surf }, waytype: { values: way } }, steps
+  });
+}
+
+// Welke planner(s) gebruiken we? (Instellingen › Bronnen) 'auto': fietsen via BRouter, lopen via openrouteservice, met de andere erbij.
+const routerOf = () => { const r = src().router || 'auto'; return r === 'both' ? 'auto' : r; };
+const PLANNERS = { brouter: brouterRoute, ors: orsRoundTrip, gh: ghRoute };
 async function planOne(start, sport, lengthM, seed, via, prefer) {
-  const order = prefer === 'gh' ? [ghRoute, orsRoundTrip] : [orsRoundTrip, ghRoute];
-  const allowed = routerOf() === 'ors' ? [orsRoundTrip] : routerOf() === 'gh' ? [ghRoute] : order;
+  // Volgorde: de gevraagde of standaardplanner eerst, daarna de andere als reserve. BRouter alleen voor fietsen.
+  const bike = sport !== 'run', mode = routerOf();
+  const first = prefer || (mode !== 'auto' ? mode : bike ? 'brouter' : 'ors');
+  const allowed = [first, 'brouter', 'ors', 'gh'].filter((k, i, a) => a.indexOf(k) === i && (bike || k !== 'brouter')).map((k) => PLANNERS[k]);
   let err;
   for (const fn of allowed) { try { return await fn(start, sport, lengthM, seed, via); } catch (e) { err = e; } }
   throw err;
@@ -183,7 +228,7 @@ async function getCandidates(start, t, onProgress) {
   const router = routerOf();
   const wantHills = t.hills === 'hilly' || t.type === 'hills';
   const out = [];
-  let done = 0, total = n + (router === 'both' ? 3 : 0) + (wantHills ? 4 : 0);
+  let done = 0, total = n + (router === 'auto' ? 3 : 0) + (wantHills ? 4 : 0);
   // Eén kandidaat: maximaal twee keer bijsturen op lengte (de routeplanner schiet er vaak naast).
   const one = async (seed, delay, prefer) => {
     await new Promise((r) => setTimeout(r, delay));
@@ -213,8 +258,14 @@ async function getCandidates(start, t, onProgress) {
     } catch (e) { out.push({ error: e.message }); }
     onProgress(++done, total);
   };
-  const jobs = Array.from({ length: n }, (_, i) => one(i + 1, i * 350, router === 'gh' ? 'gh' : 'ors'));
-  if (router === 'both') jobs.push(...[1, 2, 3].map((seed, i) => one(100 + seed, 200 + i * 400, 'gh')));
+  const bike = t.sport !== 'run';
+  const main = router === 'auto' ? (bike ? 'brouter' : 'ors') : router;
+  const jobs = Array.from({ length: n }, (_, i) => one(i + 1, i * 350, main));
+  // Ter vergelijking een paar rondjes van de andere planners (alleen bij 'auto')
+  if (router === 'auto') {
+    const extra = bike ? ['ors', 'gh', 'ors'] : ['gh', 'gh', 'gh'];
+    jobs.push(...extra.map((pl, i) => one(100 + i + 1, 200 + i * 400, pl)));
+  }
   if (wantHills) jobs.push(hillWaypoints(start, target, 4).then((sets) => {
     total -= 4 - sets.length;
     return Promise.all(sets.map((via, k) => hill(via, k)));

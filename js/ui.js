@@ -550,7 +550,7 @@ function showTab(id) {
 ['run', 'bike', 'src'].forEach((k) => $('#tab-' + k).addEventListener('click', () => showTab(k)));
 $('#btnSettings').addEventListener('click', () => {
   $('#orsKey').value = Store.get('orsKey', ''); $('#thrPace').value = Store.get('thrPace', ''); $('#ftp').value = Store.get('ftp', ''); $('#kg').value = Store.get('kg', ''); $('#cartoKey').value = Store.get('cartoKey', '');
-  const sc = src(); $('#srcRouter').value = sc.router; $('#ghKey').value = Store.get('ghKey', ''); $('#srcElevation').value = sc.elevation; $('#srcWeather').value = sc.weather; $('#srcMap').value = sc.map;
+  const sc = src(); $('#srcRouter').value = routerOf(); $('#ghKey').value = Store.get('ghKey', ''); $('#srcElevation').value = sc.elevation; $('#srcWeather').value = sc.weather; $('#srcMap').value = sc.map;
   showTab(state.training.sport === 'run' ? 'run' : 'bike');
   $('#settings').showModal();
 });

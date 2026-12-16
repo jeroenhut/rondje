@@ -127,3 +127,12 @@ def test_kaartklik_wist_rondjes_niet(desktop):
     desktop.click('#btnPick')
     desktop.mouse.click(box['x'] + 80, box['y'] + 120)
     assert desktop.evaluate("() => Rondje.state.start") != start
+
+
+def test_fietsen_via_brouter(desktop):
+    open_app(desktop)
+    search(desktop, '50 km racefiets rustig')
+    srcs = desktop.evaluate("() => Rondje.state.routes.map(r => r.src)")
+    assert 'brouter' in srcs, srcs
+    r = desktop.evaluate("() => { const r = Rondje.state.routes.find(x => x.src === 'brouter'); return { steps: r.steps.length, way: r.extras.waytype.values.length, unp: r.surface.unpaved } }")
+    assert r['steps'] > 0 and r['way'] > 0

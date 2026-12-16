@@ -33,7 +33,7 @@ Je instellingen (drempeltempo, FTP, gewicht) blijven op je eigen apparaat. Er is
 
 ## Hoe het werkt
 
-1. **Rondjes maken.** [openrouteservice](https://openrouteservice.org) (HeiGIT) en [GraphHopper](https://www.graphhopper.com) plannen rondjes vanaf je startpunt, met hoogte, ondergrond, wegtype en afslagen. Wil je veel hoogtemeters, dan zoekt de **heuvelzoeker** met een hoogtekaart van de omgeving de heuvelachtigste plekken op en plant er rondjes langs.
+1. **Rondjes maken.** Fietsrondjes komen vooral van [BRouter](https://brouter.de) (met aparte profielen voor racefiets en gravel), hardlooprondjes van [openrouteservice](https://openrouteservice.org) (HeiGIT); [GraphHopper](https://www.graphhopper.com) en de andere planner leveren extra rondjes en nemen het over als er één uitvalt. Ze plannen rondjes vanaf je startpunt, met hoogte, ondergrond, wegtype en afslagen. Wil je veel hoogtemeters, dan zoekt de **heuvelzoeker** met een hoogtekaart van de omgeving de heuvelachtigste plekken op en plant er rondjes langs.
 2. **Opschonen.** Korte heen-en-weertjes en mini-lusjes worden eruit geknipt; het hoogteprofiel wordt gladgestreken zodat ruis niet als klimmen telt.
 3. **Beoordelen.** Elk rondje krijgt scores: afstand, hoogtemeters, ondergrond, afslagen, woonwijken, groen, rust, wind (eerst tegenwind), rechte stukken voor intervallen, de grootste klim. Hoe zwaar elk punt telt, hangt af van je training en voorkeuren.
 4. **Kiezen.** De beste drie die genoeg van elkaar verschillen.
@@ -47,6 +47,7 @@ Meer uitleg staat op de [Over-pagina](https://jeroenhut.github.io/rondje/over.ht
 |---|---|---|
 | [OpenStreetMap](https://www.openstreetmap.org) | Kaartdata, wegen, ondergrond | – |
 | [openrouteservice](https://openrouteservice.org) (HeiGIT) | Rondjes, hoogte, wegkenmerken | ja, gratis |
+| [BRouter](https://brouter.de) | Hoofdplanner voor fietsrondjes (profielen racefiets en gravel) | – |
 | [GraphHopper](https://www.graphhopper.com) | Extra rondjes en reserve-routeplanner | ja, gratis |
 | [CARTO](https://carto.com/basemaps) | Kaartstijl (terugval: OpenStreetMap) | ja, gratis |
 | [Open-Meteo](https://open-meteo.com) | Weer per uur; hoogtekaart voor de heuvelzoeker; optioneel hoogte (Copernicus) | – |

@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=202612161959">
+<link rel="stylesheet" href="css/app.css?v=202612162016">
 </head>
 <body>
 
@@ -238,8 +238,8 @@
 
     <div class="pane" id="pane-src" role="tabpanel" aria-labelledby="tab-src" hidden>
       <div><label class="lbl" for="srcRouter">Routeplanner</label>
-        <select id="srcRouter"><option value="both">openrouteservice + GraphHopper</option><option value="ors">Alleen openrouteservice</option><option value="gh">Alleen GraphHopper</option></select>
-        <p class="mute hint">Met beide krijg je meer verschillende rondjes, en werkt het zoeken ook als één van de twee even niet bereikbaar is.</p></div>
+        <select id="srcRouter"><option value="auto">Automatisch (aanbevolen)</option><option value="brouter">Vooral BRouter</option><option value="ors">Vooral openrouteservice</option><option value="gh">Vooral GraphHopper</option></select>
+        <p class="mute hint">Automatisch: fietsrondjes via BRouter (profielen voor racefiets en gravel), hardlooprondjes via openrouteservice, met een paar rondjes van de andere planners om uit te kiezen. Valt een planner uit, dan neemt een andere het over.</p></div>
       <div><label class="lbl" for="srcElevation">Hoogtemeters</label>
         <select id="srcElevation"><option value="ors">Routeplanner, gefilterd</option><option value="openmeteo">Open-Meteo (Copernicus)</option></select>
         <p class="mute hint">Beide worden gladgestreken; kleine schommelingen tellen niet als klimmen.</p></div>
@@ -262,12 +262,12 @@
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/basis.js?v=202612161959"></script>
-<script src="js/routes.js?v=202612161959"></script>
-<script src="js/data.js?v=202612161959"></script>
-<script src="js/kenmerken.js?v=202612161959"></script>
-<script src="js/keuze.js?v=202612161959"></script>
-<script src="js/ui.js?v=202612161959"></script>
+<script src="js/basis.js?v=202612162016"></script>
+<script src="js/routes.js?v=202612162016"></script>
+<script src="js/data.js?v=202612162016"></script>
+<script src="js/kenmerken.js?v=202612162016"></script>
+<script src="js/keuze.js?v=202612162016"></script>
+<script src="js/ui.js?v=202612162016"></script>
 
 </body>
 </html>
