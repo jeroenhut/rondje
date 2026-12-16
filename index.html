@@ -375,13 +375,20 @@ async function fetchSignals(b) {
   const pad = 0.002;
   const bb = [b.s - pad, b.w - pad, b.n + pad, b.e + pad].map((x) => x.toFixed(5)).join(',');
   const q = '[out:json][timeout:25];(node["highway"="traffic_signals"](' + bb + ');node["crossing"="traffic_signals"](' + bb + '););out skel;';
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'data=' + encodeURIComponent(q)
-  });
-  if (!res.ok) throw new Error('Overpass ' + res.status);
-  const j = await res.json();
+  // Overpass-servers zijn gratis en soms druk: probeer er een paar na elkaar.
+  const servers = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  let j = null, lastErr = null;
+  for (const url of servers) {
+    try {
+      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 20000);
+      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: q }), signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('Overpass ' + res.status);
+      j = await res.json();
+      if (j && Array.isArray(j.elements)) break;
+    } catch (e) { lastErr = e; j = null; }
+  }
+  if (!j) throw lastErr || new Error('Overpass niet bereikbaar');
   return clusterPoints(j.elements.filter((x) => x.lat != null).map((x) => [x.lon, x.lat]), 40);
 }
 
@@ -456,8 +463,9 @@ const Enrichers = [
     for (const s of (r.extras.surface && r.extras.surface.summary) || []) {
       if (PAVED.has(s.value)) paved += s.distance; else if (UNPAVED.has(s.value)) unpaved += s.distance; else unknown += s.distance;
     }
-    const tot = paved + unpaved + unknown || 1;
-    r.surface = { paved: paved / tot, unpaved: unpaved / tot, unknown: unknown / tot };
+    const tot = paved + unpaved + unknown || 1, known = paved + unpaved;
+    // Aandelen van het bekende deel; 'unknown' zegt hoeveel van de route geen ondergrond in OpenStreetMap heeft.
+    r.surface = known ? { paved: paved / known, unpaved: unpaved / known, unknown: unknown / tot } : { paved: 0.5, unpaved: 0.5, unknown: 1 };
   },
   function elevation(r) {
     let lo = Infinity, hi = -Infinity;
@@ -625,9 +633,9 @@ function advise(r, all, t, ctx) {
     else pros.push('Wind vooral van opzij, heen en terug ongeveer gelijk');
   }
   // Ondergrond
-  if (r.surface.paved > 0.9) pros.push('Vrijwel alles verhard');
-  if (r.surface.unpaved > 0.3) (t.sport === 'road' || t.surface === 'paved' ? cons : pros).push(Math.round(r.surface.unpaved * 100) + '% onverhard');
-  if (t.sport === 'road' && r.surface.unpaved > 0.05 && r.surface.unpaved <= 0.3) cons.push('Check de onverharde stukjes voor je racefiets');
+  if (r.surface.unknown < 0.6 && r.surface.paved > 0.9) pros.push('Vrijwel alles verhard');
+  if (r.surface.unknown < 0.6 && r.surface.unpaved > 0.3) (t.sport === 'road' || t.surface === 'paved' ? cons : pros).push(Math.round(r.surface.unpaved * 100) + '% onverhard');
+  if (t.sport === 'road' && r.surface.unknown < 0.6 && r.surface.unpaved > 0.05 && r.surface.unpaved <= 0.3) cons.push('Check de onverharde stukjes voor je racefiets');
   // Vorm
   if (r.repeatShare > 0.25) (t.type === 'interval' ? pros : cons).push('Deels heen en terug over hetzelfde stuk');
   const dev = r.distance / (t.distanceKm * 1000) - 1;
@@ -863,7 +871,7 @@ function renderForm() {
 
 function profileSvg(r, color) {
   const W = 600, H = 90, p = r.profile, maxD = p[p.length - 1][0] || 1;
-  const lo = r.eleMin, hi = Math.max(r.eleMax, lo + 10);
+  const lo = r.eleMin, hi = Math.max(r.eleMax, lo + 30); // minimaal 30 m schaal, anders lijkt vlak land heuvelachtig
   const pts = p.map(([d, e]) => (d / maxD * W).toFixed(1) + ',' + (H - 8 - (e - lo) / (hi - lo) * (H - 20)).toFixed(1));
   return '<svg class="prof" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Hoogteprofiel van ' + Math.round(lo) + ' tot ' + Math.round(r.eleMax) + ' meter">' +
     '<polygon points="0,' + H + ' ' + pts.join(' ') + ' ' + W + ',' + H + '" fill="' + color + '" fill-opacity=".15"/>' +
@@ -897,10 +905,10 @@ function renderResults() {
       '<div class="rhead"><span class="dot"></span><h3>' + NAMES[i] + '</h3>' +
       '<button class="ghost" data-sel="' + i + '" aria-label="Toon ' + NAMES[i] + ' op de kaart">Op kaart</button></div>' +
       '<div class="stats"><span><b>' + (r.distance / 1000).toFixed(1) + '</b> km</span><span><b>' + Math.round(r.ascent) + '</b> m klimmen</span>' +
-      '<span><b>' + Math.round(s.paved * 100) + '%</b> verhard</span>' +
+      (s.unknown >= 0.95 ? '<span class="mute">ondergrond onbekend</span>' : '<span><b>' + Math.round(s.paved * 100) + '%</b> verhard' + (s.unknown > 0.25 ? ' <span class="mute">(' + Math.round(s.unknown * 100) + '% onbekend)</span>' : '') + '</span>') +
       (r.signals ? '<span><b>' + r.signals.length + '</b> ' + (r.signals.length === 1 ? 'stoplicht' : 'stoplichten') + '</span>' : '') + (t.sport !== 'run' ? '<span class="mute">± ' + fmtDur(r.duration) + '</span>' : '') + '</div>' +
       profileSvg(r, c) +
-      '<div class="surfbar" aria-hidden="true"><span style="width:' + (s.paved * 100) + '%;background:' + c + '"></span><span style="width:' + (s.unpaved * 100) + '%;background:#A16207"></span></div>' +
+      '<div class="surfbar" aria-hidden="true"><span style="width:' + (s.paved * (1 - s.unknown) * 100) + '%;background:' + c + '"></span><span style="width:' + (s.unpaved * (1 - s.unknown) * 100) + '%;background:#A16207"></span></div>' +
       (a.pros.length ? '<ul class="pc">' + a.pros.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
       (a.cons.length ? '<ul class="pc mute">' + a.cons.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
       planHtml(r.plan, i === state.selected) +
