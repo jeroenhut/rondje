@@ -20,7 +20,8 @@
     const hip = [11, 14.2 + bob], sh = [13, 7.6 + bob];
     const leg = (p) => {
       const thigh = rad(32 * Math.sin(p) + 4);
-      const bend = rad(18 + 70 * Math.max(0, Math.sin(p - 1.9)) + 15 * Math.max(0, -Math.sin(p)));
+      // knie het meest gebogen terwijl het been naar voren zwaait (dij beweegt naar voren: cos > 0); daarna strekt hij en duwt hij af naar achteren
+      const bend = rad(12 + 85 * Math.max(0, Math.cos(p + 0.35)) ** 1.5);
       const knee = pt(hip[0], hip[1], 5.4, thigh), foot = pt(knee[0], knee[1], 5.4, thigh - bend);
       return line(hip, knee, foot);
     };
