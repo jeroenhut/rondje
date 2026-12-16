@@ -208,8 +208,7 @@ textarea{resize:vertical;min-height:64px}
 
       <!-- Thema 4: geavanceerd -->
       <fieldset class="theme">
-        <legend><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Meer</legend>
-        <label class="adv-toggle"><input type="checkbox" id="advToggle"> Geavanceerde opties</label>
+        <legend><button type="button" class="fold always" id="advFold" aria-expanded="false" aria-controls="advBox"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Meer opties<span class="foldsum mute">wind, vertrektijd, kleding</span><svg class="bi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></legend>
         <div id="advBox" class="advbox" hidden>
           <div><span class="lbl" id="lWind"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>Start met wind tegen?</span>
             <div class="seg" role="group" aria-labelledby="lWind" data-pref="windStart">
@@ -227,6 +226,7 @@ textarea{resize:vertical;min-height:64px}
               <button data-v="5" aria-pressed="false">5 (sneller)</button><button data-v="8" aria-pressed="false">8 (meer keus)</button>
             </div></div>
           <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="avoidRepeat"> Vermijd stukken die je twee keer doet</label>
+          <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="useSignals"> Stoplichten meetellen (experimenteel, kan traag zijn)</label>
         </div>
       </fieldset>
 
@@ -341,7 +341,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .foldsum{font-family:Inter,sans-serif;font-size:13px;font-weight:400;flex:1;text-align:right}
 .chev{transition:transform .15s}.fold[aria-expanded=true] .chev{transform:rotate(180deg)}
 .fold[aria-expanded=true] .foldsum{display:none}
-@media(min-width:601px){.fold{cursor:default}.fold .chev{display:none}}
+@media(min-width:601px){.fold:not(.always){cursor:default}.fold:not(.always) .chev{display:none}}
 /* Telefoon en tablet: kaart blijft bovenin staan zodra er rondjes zijn */
 @media(max-width:860px){
   body.has-results .mapcol{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -10px;padding:6px 10px 8px;box-shadow:0 6px 12px -10px rgba(0,0,0,.4)}
@@ -432,7 +432,7 @@ const Store = {
 };
 
 /* ---------- 1b. Geavanceerde opties ---------- */
-const PREF_DEFAULT = { show: false, windStart: 'head', startTime: '', feel: 'normal', candidates: 5, avoidRepeat: false };
+const PREF_DEFAULT = { show: false, signals: false, windStart: 'head', startTime: '', feel: 'normal', candidates: 5, avoidRepeat: false };
 const prefs = () => Object.assign({}, PREF_DEFAULT, Store.get('prefs', {}));
 const setPref = (k, v) => { const p = prefs(); p[k] = v; Store.set('prefs', p); };
 
@@ -582,10 +582,13 @@ async function loadContext(cands, start) {
   for (const r of cands) for (const c of r.coords) { s = Math.min(s, c[1]); n = Math.max(n, c[1]); w = Math.min(w, c[0]); e = Math.max(e, c[0]); }
   const box = { s, w, n, e };
   const wk = start.lat.toFixed(2) + ',' + start.lng.toFixed(2) + '@' + Math.round(startMoment() / 3600000);
-  const sigP = boxCovers(pre.sigBox, box) && pre.sig ? pre.sig.then((v) => v || fetchSignals(box)) : fetchSignals(box);
+  // Stoplichten zijn optioneel en mogen het zoeken nooit ophouden: hooguit 6 seconden wachten, daarna gaan ze op de achtergrond door.
+  const wantSig = prefs().signals;
+  const sigBase = !wantSig ? Promise.resolve(null) : (boxCovers(pre.sigBox, box) && pre.sig ? pre.sig.then((v) => v || fetchSignals(box)) : fetchSignals(box));
+  const sigP = Promise.race([sigBase, new Promise((r) => setTimeout(() => r('later'), 6000))]).then((v) => { if (v === 'later') { sigBase.then((x) => lateSignals(x, box)).catch(() => {}); throw new Error('later'); } return v; });
   const wxP = pre.wxKey === wk && pre.wx ? pre.wx.then((v) => v || fetchWeather(start, startMoment())) : fetchWeather(start, startMoment());
   await Promise.all([
-    sigP.then((v) => { ctx.signals = v; }).catch(() => ctx.failed.push('stoplichten')),
+    sigP.then((v) => { ctx.signals = v; }).catch(() => { if (wantSig) ctx.failed.push('stoplichten'); }),
     wxP.then((v) => { ctx.wind = v.wind; ctx.weather = v.weather; }).catch(() => ctx.failed.push('weer'))
   ]);
   return ctx;
@@ -647,7 +650,7 @@ function prefetch(delay = 400) {
     const box = preBox(state.start, state.training.distanceKm);
     const el = $('#prefetch');
     let busy = 0; const done = () => { if (--busy === 0) el.textContent = preText(); };
-    if (!boxCovers(pre.sigBox, box)) {
+    if (prefs().signals && !boxCovers(pre.sigBox, box)) {
       // iets ruimer ophalen, zodat een iets langere afstand niet meteen opnieuw hoeft
       const big = preBox(state.start, state.training.distanceKm * 1.3);
       pre.sigBox = big; busy++;
@@ -660,7 +663,7 @@ function prefetch(delay = 400) {
       pre.wx = fetchWeather(state.start, startMoment()).catch(() => { pre.wxKey = ''; return null; });
       pre.wx.then(done);
     }
-    if (busy) el.textContent = 'Stoplichten en weer worden alvast opgehaald…';
+    if (busy) el.textContent = prefs().signals ? 'Stoplichten en weer worden alvast opgehaald…' : 'Weer wordt alvast opgehaald…';
   }, delay);
 }
 // Stoplichten die pas na het zoeken binnenkomen, alsnog verwerken (zonder de volgorde te veranderen)
@@ -678,8 +681,10 @@ function lateSignals(v, box) {
 }
 function preText() {
   const parts = [];
-  if (pre.sigN != null) parts.push(pre.sigN + ' kruispunten met stoplichten in de buurt');
-  else if (pre.sigBox === null) parts.push('stoplichten nu niet bereikbaar');
+  if (prefs().signals) {
+    if (pre.sigN != null) parts.push(pre.sigN + ' kruispunten met stoplichten in de buurt');
+    else parts.push('stoplichten nog niet binnen');
+  }
   parts.push(pre.wxKey ? 'weer geladen' : 'weer nu niet bereikbaar');
   return 'Klaar: ' + parts.join(', ') + '.';
 }
@@ -719,9 +724,17 @@ async function fetchWeather(p, startMs) {
     '&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code' +
     '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,dew_point_2m,snowfall' +
     '&daily=sunrise,sunset&past_hours=6&forecast_hours=48&past_days=1&forecast_days=3&wind_speed_unit=kmh&timezone=auto&timeformat=unixtime';
-  const res = await fetch(u);
-  if (!res.ok) throw new Error('Open-Meteo ' + res.status);
-  const j = await res.json();
+  let j;
+  try {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(u, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error('Open-Meteo ' + res.status);
+    j = await res.json();
+    if (!j.hourly) throw new Error('Open-Meteo leeg');
+  } catch (e) {
+    j = await fetchMetNo(p); // reserve: MET Norway, wereldwijd
+  }
   const H = j.hourly, start = startMs / 1000;
   // Wind en temperatuur op het vertrekmoment (nu: actuele waarden)
   let w;
@@ -733,6 +746,50 @@ async function fetchWeather(p, startMs) {
     w = { speed: H.wind_speed_10m[k], from: H.wind_direction_10m[k], gust: H.wind_gusts_10m[k], temp: H.temperature_2m[k], feel: H.apparent_temperature[k] };
   }
   return { wind: w, weather: { hourly: H, daily: j.daily, offset: j.utc_offset_seconds || 0, start } };
+}
+
+// Reserve-weerbron: MET Norway (het Noorse weerinstituut), omgezet naar dezelfde vorm als Open-Meteo.
+async function fetchMetNo(p) {
+  const lat = p.lat.toFixed(3), lon = p.lng.toFixed(3);
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 10000);
+  const res = await fetch('https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=' + lat + '&lon=' + lon, { signal: ctrl.signal });
+  clearTimeout(timer);
+  if (!res.ok) throw new Error('MET Norway ' + res.status);
+  const ts = (await res.json()).properties.timeseries.slice(0, 48);
+  const CODE = (sym) => {
+    sym = (sym || '').replace(/_(day|night|polartwilight)$/, '');
+    if (/thunder/.test(sym)) return 95; if (/fog/.test(sym)) return 45;
+    if (/snow/.test(sym)) return /heavy/.test(sym) ? 75 : /light/.test(sym) ? 71 : 73;
+    if (/sleet/.test(sym)) return 61;
+    if (/rain/.test(sym)) return /heavy/.test(sym) ? 65 : /showers/.test(sym) ? 80 : /light/.test(sym) ? 61 : 63;
+    return { clearsky: 0, fair: 1, partlycloudy: 2, cloudy: 3 }[sym] ?? 3;
+  };
+  // Gevoelstemperatuur: windchill bij kou, anders de gewone temperatuur
+  const feel = (t, v) => t <= 10 && v > 4.8 ? 13.12 + 0.6215 * t - 11.37 * v ** 0.16 + 0.3965 * t * v ** 0.16 : t;
+  const H = { time: [], temperature_2m: [], apparent_temperature: [], precipitation_probability: [], precipitation: [], weather_code: [], wind_speed_10m: [], wind_direction_10m: [], wind_gusts_10m: [], dew_point_2m: [], snowfall: [] };
+  for (const x of ts) {
+    const d = x.data.instant.details, n1 = (x.data.next_1_hours || x.data.next_6_hours || {}), nd = n1.details || {};
+    const v = (d.wind_speed || 0) * 3.6, mm = nd.precipitation_amount ?? 0, code = CODE(n1.summary && n1.summary.symbol_code);
+    H.time.push(Date.parse(x.time) / 1000); H.temperature_2m.push(d.air_temperature); H.apparent_temperature.push(feel(d.air_temperature, v));
+    H.precipitation_probability.push(nd.probability_of_precipitation ?? (mm > 0.5 ? 70 : mm > 0.1 ? 50 : 10));
+    H.precipitation.push(mm); H.weather_code.push(code); H.wind_speed_10m.push(v); H.wind_direction_10m.push(d.wind_from_direction);
+    H.wind_gusts_10m.push((d.wind_speed_of_gust ?? d.wind_speed * 1.5) * 3.6); H.dew_point_2m.push(d.dew_point_temperature ?? d.air_temperature - 3);
+    H.snowfall.push(code >= 71 && code <= 77 ? mm : 0);
+  }
+  // Zonsopkomst en -ondergang voor vandaag en morgen
+  const daily = { sunrise: [], sunset: [] };
+  for (let k = 0; k < 2; k++) {
+    try {
+      const d = new Date(Date.now() + k * 864e5).toISOString().slice(0, 10);
+      const sj = await (await fetch('https://api.met.no/weatherapi/sunrise/3.0/sun?lat=' + lat + '&lon=' + lon + '&date=' + d)).json();
+      daily.sunrise.push(Date.parse(sj.properties.sunrise.time) / 1000); daily.sunset.push(Date.parse(sj.properties.sunset.time) / 1000);
+    } catch {}
+  }
+  const i0 = 0;
+  return {
+    hourly: H, daily: daily.sunrise.length ? daily : null, utc_offset_seconds: -new Date().getTimezoneOffset() * 60, source: 'MET Norway',
+    current: { temperature_2m: H.temperature_2m[i0], apparent_temperature: H.apparent_temperature[i0], wind_speed_10m: H.wind_speed_10m[i0], wind_direction_10m: H.wind_direction_10m[i0], wind_gusts_10m: H.wind_gusts_10m[i0] }
+  };
 }
 
 // Klok van de plek zelf (handig in het buitenland)
@@ -1023,7 +1080,7 @@ function advise(r, all, t, ctx) {
   }
   // Rechte stukken (vooral voor intervallen)
   if (r.stretch && r.stretch.len >= 300) {
-    const line = 'Langste stuk zonder stoplicht of scherpe bocht: ' + fmtKm(r.stretch.len) + ' (na ' + fmtKm(r.stretch.from) + ')';
+    const line = 'Langste stuk zonder ' + (r.signals ? 'stoplicht of ' : '') + 'scherpe bocht: ' + fmtKm(r.stretch.len) + ' (na ' + fmtKm(r.stretch.from) + ')';
     if (t.type === 'interval') (r.stretch.len >= 800 ? pros : cons).push(line);
     else if (r.stretch.len >= 2000) pros.push('Lange ononderbroken stukken (' + fmtKm(r.stretch.len) + ')');
   }
@@ -1240,7 +1297,7 @@ function buildPlan(r, t, ctx) {
   if (wind && wind.speed >= 12) notes.push(run ? 'Loop op gevoel: tegen de wind in is een tragere tijd prima.' : 'Stuur op wattage, niet op snelheid: de km/u verschilt per richting.');
   const label = iv.reps + '× ' + iv.value + ' ' + iv.unit + (ownPace || ownWatt ? ' op eigen doel' : ' ' + z.name);
   const time = needed > 0 ? Math.max(total, needed) : total;
-  return { title: label, summary: (mode === 'route' ? 'Elke herhaling op een stuk zonder stoplicht' : 'Alles op het gele stuk, heen en terug'), steps, notes, marks };
+  return { title: label, summary: (mode === 'route' ? 'Elke herhaling op een ' + (r.signals ? 'stuk zonder stoplicht' : 'recht stuk zonder scherpe bocht') : 'Alles op het gele stuk, heen en terug'), steps, notes, marks };
 }
 
 
@@ -1252,7 +1309,7 @@ let map, startMarker, layers = [], extras = [];
 
 function initMap() {
   if (!window.L) { $('#map').innerHTML = '<div class="empty mute">Kaart kon niet laden. Controleer je internet.</div>'; return; }
-  map = L.map('map', { zoomControl: true }).setView([52.99, 6.56], 12);
+  map = L.map('map', { zoomControl: true, zoomSnap: 0.25 }).setView([52.99, 6.56], 12);
   // Rustige CARTO-kaart (licht of donker, net als je telefoon) zodat routes en site eruit springen
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
   // Met een (gratis) CARTO-sleutel: CARTO Voyager / Dark Matter. Zonder sleutel: OSM, met CSS rustiger (en donker) gemaakt.
@@ -1312,7 +1369,7 @@ function setRouteFold(open) {
 }
 function renderPrefs() {
   const p = prefs();
-  $('#advToggle').checked = p.show; $('#advBox').hidden = !p.show;
+  $('#advFold').setAttribute('aria-expanded', String(p.show)); $('#advBox').hidden = !p.show; $('#useSignals').checked = p.signals;
   document.querySelectorAll('[data-pref]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(p[g.dataset.pref])))));
   $('#startTime').value = p.startTime; $('#avoidRepeat').checked = p.avoidRepeat;
 }
@@ -1469,10 +1526,15 @@ function drawRoutes(fitAll) {
     extras.push(L.marker([r.coords[k][1], r.coords[k][0]], { interactive: false, icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11],
       html: '<svg width="22" height="22" viewBox="0 0 24 24" style="transform:rotate(' + deg + 'deg)"><circle cx="12" cy="12" r="11" fill="' + COLORS[state.selected] + '" stroke="#fff" stroke-width="2"/><path d="M12 6l5 8H7z" fill="#fff"/></svg>' }) }).addTo(map));
   }
-  if (fitAll) {
-    const b = layers[0].getBounds(); layers.forEach((l) => b.extend(l.getBounds()));
-    map.fitBounds(b, { padding: [24, 24] });
-  }
+  if (fitAll) fitView(true);
+}
+// Telefoon: inzoomen op het gekozen rondje. Groot scherm: alle drie in beeld.
+function fitView(all) {
+  if (!map || !layers.length) return;
+  const phone = window.innerWidth <= 860;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (phone || !all) map.fitBounds(layers[state.selected].getBounds(), { padding: phone ? [14, 14] : [24, 24], animate: !reduce });
+  else { const b = layers[0].getBounds(); layers.forEach((l) => b.extend(l.getBounds())); map.fitBounds(b, { padding: [24, 24] }); }
 }
 // Even oplichten van een route als je over het kaartje beweegt (zonder de selectie te veranderen)
 function preview(i) {
@@ -1517,7 +1579,7 @@ function select(i) {
   document.querySelectorAll('.rcard').forEach((c) => { c.setAttribute('aria-pressed', String(+c.dataset.i === i)); const d = c.querySelector('details'); if (d && +c.dataset.i === i) d.open = true; });
   drawRoutes(false);
   renderChips();
-  if (map && layers[i] && !map.getBounds().contains(layers[i].getBounds())) map.fitBounds(layers[i].getBounds(), { padding: [24, 24] });
+  if (map && layers[i] && (window.innerWidth <= 860 || !map.getBounds().contains(layers[i].getBounds()))) fitView(false);
 }
 
 function toGpx(r, name) {
@@ -1549,7 +1611,7 @@ async function go() {
   try {
     setStatus('Rondjes zoeken…');
     const cands = await getCandidates(state.start, t, (n, m) => setStatus('Rondjes zoeken… ' + n + ' van ' + m));
-    setStatus('Stoplichten en wind ophalen…');
+    setStatus('Weer ophalen…');
     const ctx = await loadContext(cands, state.start);
     state.ctx = ctx;
     cands.forEach((r) => Enrichers.forEach((fn) => fn(r, t, ctx)));
@@ -1557,9 +1619,9 @@ async function go() {
     state.routes.forEach((r) => { r.advice = advise(r, state.routes, t, ctx); r.plan = buildPlan(r, t, ctx); });
     state.selected = 0;
     renderResults(true);
-    if (ctx.failed.includes('stoplichten')) setTimeout(() => { pre.sigBox = null; prefetch(0); }, 15000); // later nog eens proberen
+
     setStatus(cands.length + ' rondjes bekeken, dit zijn de beste ' + state.routes.length + '.' +
-      (ctx.failed.length ? ' Kon ' + ctx.failed.join(' en ') + ' nu niet ophalen' + (ctx.failed.includes('stoplichten') ? '; ik probeer het op de achtergrond opnieuw.' : '.') : ''));
+      (ctx.failed.length ? ' Kon ' + ctx.failed.join(' en ') + ' nu niet ophalen' + (ctx.failed.includes('stoplichten') ? '; ze komen er later nog bij als het lukt.' : '.') : ''));
     if (window.innerWidth <= 860) {
       // Telefoon: formulier inklappen tot één regel, dan naar de kaart
       $('#formCard').classList.add('collapsed'); $('#formSum').hidden = false;
@@ -1610,7 +1672,8 @@ $('#icsFile').addEventListener('change', async (e) => {
   renderForm();
   if (state.routes.length && state.ctx) { state.routes.forEach((r) => { r.plan = buildPlan(r, state.training, state.ctx); }); renderResults(); }
 }));
-$('#advToggle').addEventListener('change', (e) => { setPref('show', e.target.checked); renderPrefs(); });
+$('#advFold').addEventListener('click', () => { setPref('show', !prefs().show); renderPrefs(); });
+$('#useSignals').addEventListener('change', (e) => { setPref('signals', e.target.checked); if (e.target.checked) prefetch(0); else $('#prefetch').textContent = preText(); });
 document.querySelectorAll('[data-pref]').forEach((g) => g.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   setPref(g.dataset.pref, g.dataset.pref === 'candidates' ? +b.dataset.v : b.dataset.v); renderPrefs();
