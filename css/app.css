@@ -33,7 +33,17 @@ header h1{font-size:28px;display:flex;align-items:center;gap:8px}
 .form{display:flex;flex-direction:column;gap:16px}
 .lbl{font-size:14px;font-weight:600;margin-bottom:6px;display:block}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:0 14px;min-height:44px;font-size:15px}
+.seg button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:0 14px;min-height:44px;font-size:15px;white-space:nowrap}
+/* Breder scherm: elke keuzegroep als één gesegmenteerde balk op één rij */
+@media(min-width:601px){
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+  .seg button{border-radius:12px;padding:6px 8px;font-size:14px;white-space:normal;line-height:1.2;text-align:center;min-height:48px}
+}
+.hint{margin-bottom:2px}
+/* Tablet (smallere formulierkolom): icoon boven de tekst, zoals op de telefoon */
+@media(min-width:601px) and (max-width:1099px){
+  .seg button{flex-direction:column;gap:2px;font-size:13px;padding:4px 3px}
+}
 .seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .row{display:flex;gap:8px;align-items:center}
 input[type=number],input[type=text],input[type=password],textarea,select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
@@ -56,7 +66,6 @@ textarea{resize:vertical;min-height:64px}
 .ti{width:26px;height:26px;padding:4px;border-radius:8px;background:var(--blue2);color:var(--blue);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .bi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .li{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}
-.seg4 button{flex:1 1 0}
 .seg button,.ghost,.primary{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .ics{margin-top:8px;font-size:14px;cursor:pointer}
 .addrlist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -104,7 +113,7 @@ textarea{resize:vertical;min-height:64px}
     .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
     @media(min-width:1100px){
       .wrap{max-width:1680px}
-      .layout{grid-template-columns:minmax(0,360px) minmax(0,1fr)}
+      .layout{grid-template-columns:minmax(0,440px) minmax(0,1fr)}
       .mapres{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:start}
       .mapcol{position:sticky;top:16px;order:2}
       .mapcol #map{height:min(calc(100vh - 64px), 780px)}
