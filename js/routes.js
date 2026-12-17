@@ -7,7 +7,8 @@ const ORS = 'https://api.heigit.org/openrouteservice/v2/directions/';
 const BUILTIN_CARTO_KEY = 'cb1_5rab_1_0a1716a2b2df9a5dda938f39'; // vul hier een gratis CARTO-sleutel in (carto.com/basemaps/apikey) voor de CARTO-kaartstijl
 const BUILTIN_ORS_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImNjMDJjZjdjNDUyMjRmYzQ5MDBhYWM5ZmNlYTU2ZjU3IiwiaCI6Im11cm11cjY0In0='; // ingebouwde sleutel; een eigen sleutel in Instellingen gaat voor
 const orsKey = () => Store.get('orsKey', '') || BUILTIN_ORS_KEY;
-async function orsRoundTrip(start, sport, lengthM, seed, via) {
+async function orsRoundTrip(start, sport, lengthM, seed, via, end) {
+  const p2p = !!(via || end), fin = end || start;
   const key = orsKey();
   // Gravel: afwisselend het fiets- en het mountainbikeprofiel, voor meer variatie in onverharde paden
   const profile = sport === 'gravel' && seed % 2 ? 'cycling-mountain' : SPORTS[sport].profile;
@@ -16,8 +17,8 @@ async function orsRoundTrip(start, sport, lengthM, seed, via) {
     headers: { 'Authorization': key, 'Content-Type': 'application/json', 'Accept': 'application/geo+json' },
     body: JSON.stringify({
       // Rondje: één startpunt met round_trip, óf een route langs tussenpunten terug naar de start (heuvelzoeker)
-      coordinates: via ? [[start.lng, start.lat], ...via.map((v) => [v.lng, v.lat]), [start.lng, start.lat]] : [[start.lng, start.lat]],
-      ...(via ? {} : { options: { round_trip: { length: Math.round(lengthM), points: SPORTS[sport].points, seed } } }),
+      coordinates: p2p ? [[start.lng, start.lat], ...(via || []).map((v) => [v.lng, v.lat]), [fin.lng, fin.lat]] : [[start.lng, start.lat]],
+      ...(p2p ? {} : { options: { round_trip: { length: Math.round(lengthM), points: SPORTS[sport].points, seed } } }),
       elevation: true,
       instructions: true,
       instructions_format: 'text',
@@ -36,7 +37,7 @@ async function orsRoundTrip(start, sport, lengthM, seed, via) {
   const f = fc.features[0];
   const steps = (f.properties.segments || []).flatMap((sg) => sg.steps || []).map((st) => ({ type: st.type, i: st.way_points[0], text: st.instruction }));
   return trimSpurs({
-    seed, ask: Math.round(lengthM), sport, via: via || null, src: 'ors',
+    seed, ask: Math.round(lengthM), sport, via: via || null, end: end || null, src: 'ors',
     coords: f.geometry.coordinates,           // [lng, lat, ele]
     distance: f.properties.summary.distance,  // m
     duration: f.properties.summary.duration,
@@ -117,20 +118,21 @@ const GH_WAYTYPE = { motorway: 1, trunk: 1, primary: 1, secondary: 2, tertiary: 
   path: 4, bridleway: 4, track: 5, cycleway: 6, footway: 7, pedestrian: 7, steps: 7 };
 const GH_SIGN = { '-3': 2, '-2': 0, '-1': 4, 0: 6, 1: 5, 2: 1, 3: 3, 4: 10, 5: 10, 6: 7, 7: 13, '-7': 12, 8: 1, '-8': 0 };
 
-async function ghRoute(start, sport, lengthM, seed, via) {
+async function ghRoute(start, sport, lengthM, seed, via, end) {
+  const p2p = !!(via || end), fin = end || start;
   const body = {
-    points: via ? [[start.lng, start.lat], ...via.map((v) => [v.lng, v.lat]), [start.lng, start.lat]] : [[start.lng, start.lat]],
+    points: p2p ? [[start.lng, start.lat], ...(via || []).map((v) => [v.lng, v.lat]), [fin.lng, fin.lat]] : [[start.lng, start.lat]],
     profile: GH_PROFILE[sport], elevation: true, points_encoded: false, instructions: true, locale: 'nl',
     details: ['surface', 'road_class']
   };
-  if (!via) Object.assign(body, { algorithm: 'round_trip', 'round_trip.distance': Math.round(lengthM), 'round_trip.seed': seed });
+  if (!p2p) Object.assign(body, { algorithm: 'round_trip', 'round_trip.distance': Math.round(lengthM), 'round_trip.seed': seed });
   const res = await fetch('https://graphhopper.com/api/1/route?key=' + encodeURIComponent(ghKey()), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok || !j.paths) throw new Error(res.status === 429 ? 'Even te veel verzoeken bij GraphHopper.' : 'GraphHopper: ' + (j.message || res.status));
   const p = j.paths[0], d = p.details || {};
   const vals = (arr, map) => (arr || []).map(([a, b, v]) => [a, b, map[String(v).toLowerCase()] ?? 0]);
   return trimSpurs({
-    seed, ask: Math.round(lengthM), sport, via: via || null, src: 'gh',
+    seed, ask: Math.round(lengthM), sport, via: via || null, end: end || null, src: 'gh',
     coords: p.points.coordinates, distance: p.distance, duration: p.time / 1000, ascent: p.ascend || 0, descent: p.descend || 0,
     extras: { surface: { values: vals(d.surface, GH_SURFACE) }, waytype: { values: vals(d.road_class, GH_WAYTYPE) } },
     steps: (p.instructions || []).map((ins) => ({ type: GH_SIGN[ins.sign] ?? 6, i: ins.interval[0], text: ins.text }))
@@ -142,14 +144,15 @@ async function ghRoute(start, sport, lengthM, seed, via) {
 const BROUTER_PROFILE = { road: 'fastbike', gravel: 'gravel' };
 const BR_TURN = { 2: [0, 'Sla linksaf'], 3: [4, 'Flauwe bocht naar links'], 4: [2, 'Scherp linksaf'], 5: [1, 'Sla rechtsaf'], 6: [5, 'Flauwe bocht naar rechts'],
   7: [3, 'Scherp rechtsaf'], 8: [12, 'Houd links aan'], 9: [13, 'Houd rechts aan'], 10: [2, 'Keer om'], 11: [2, 'Keer om'], 12: [3, 'Keer om'], 14: [7, 'Neem de rotonde'], 15: [7, 'Neem de rotonde'] };
-async function brouterRoute(start, sport, lengthM, seed, via) {
+async function brouterRoute(start, sport, lengthM, seed, via, end) {
+  const p2p = !!(via || end), fin = end || start;
   const prof = BROUTER_PROFILE[sport];
   if (!prof) throw new Error('BRouter: alleen voor fietsen');
   const pts = [[start.lng, start.lat], ...(via || []).map((v) => [v.lng, v.lat])];
-  if (via) pts.push([start.lng, start.lat]);
+  if (p2p) pts.push([fin.lng, fin.lat]);
   let url = 'https://brouter.de/brouter?lonlats=' + pts.map((p) => p[0].toFixed(6) + ',' + p[1].toFixed(6)).join('|') + '&profile=' + prof + '&alternativeidx=0&format=geojson&timode=2';
   const dir = Math.round(((typeof seed === 'number' ? seed : 1) * 137.5) % 360);
-  if (!via) url += '&engineMode=4&roundTripDistance=' + Math.round(lengthM / 5.2) + '&direction=' + dir;
+  if (!p2p) url += '&engineMode=4&roundTripDistance=' + Math.round(lengthM / 5.2) + '&direction=' + dir;
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 25000);
   const res = await fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
   const txt = await res.text();
@@ -173,7 +176,7 @@ async function brouterRoute(start, sport, lengthM, seed, via) {
     return { type, i: v[0], text: v[1] >= 14 && v[2] ? text + ', afslag ' + v[2] : text };
   });
   return trimSpurs({
-    seed, ask: Math.round(lengthM), sport, via: via || null, src: 'brouter',
+    seed, ask: Math.round(lengthM), sport, via: via || null, end: end || null, src: 'brouter',
     coords, distance: +p['track-length'], duration: +p['total-time'], ascent: +p['filtered ascend'] || 0, descent: 0,
     extras: { surface: { values: surf }, waytype: { values: way } }, steps
   });
@@ -182,13 +185,13 @@ async function brouterRoute(start, sport, lengthM, seed, via) {
 // Welke planner(s) gebruiken we? (Instellingen › Bronnen) 'auto': fietsen via BRouter, lopen via openrouteservice, met de andere erbij.
 const routerOf = () => { const r = src().router || 'auto'; return r === 'both' ? 'auto' : r; };
 const PLANNERS = { brouter: brouterRoute, ors: orsRoundTrip, gh: ghRoute };
-async function planOne(start, sport, lengthM, seed, via, prefer) {
+async function planOne(start, sport, lengthM, seed, via, prefer, end) {
   // Volgorde: de gevraagde of standaardplanner eerst, daarna de andere als reserve. BRouter alleen voor fietsen.
   const bike = sport !== 'run', mode = routerOf();
   const first = prefer || (mode !== 'auto' ? mode : bike ? 'brouter' : 'ors');
   const allowed = [first, 'brouter', 'ors', 'gh'].filter((k, i, a) => a.indexOf(k) === i && (bike || k !== 'brouter')).map((k) => PLANNERS[k]);
   let err;
-  for (const fn of allowed) { try { return await fn(start, sport, lengthM, seed, via); } catch (e) { err = e; } }
+  for (const fn of allowed) { try { return await fn(start, sport, lengthM, seed, via, end); } catch (e) { err = e; } }
   throw err;
 }
 
@@ -243,6 +246,64 @@ async function hillWaypoints(start, lengthM, count) {
     if (out.length >= count) break;
   }
   return out;
+}
+
+/* ---------- 4e. Van A naar B, met een omweg als je verder wilt dan de directe route ---------- */
+// Tussenpunten links en rechts van de lijn A→B. De breedte van de omweg wordt zo gekozen dat de route ongeveer
+// de gevraagde lengte krijgt; na de eerste poging wordt die breedte één keer bijgesteld op de echte lengte.
+const AB_SHAPES = [
+  [[0.5, 1]], [[0.5, -1]],                         // één boog links of rechts
+  [[0.15, 0.9], [0.85, 0.9]], [[0.15, -0.9], [0.85, -0.9]],   // breed om links of rechts
+  [[0.3, 0.8], [0.7, -0.8]], [[0.3, -0.8], [0.7, 0.8]]       // slinger
+];
+async function getABCandidates(start, end, t, onProgress) {
+  const target = t.distanceKm * 1000, bike = t.sport !== 'run';
+  const kx = 111320 * Math.cos(start.lat * Math.PI / 180), ky = 110540;
+  const ax = 0, ay = 0, bx = (end.lng - start.lng) * kx, by = (end.lat - start.lat) * ky, d = Math.hypot(bx, by);
+  const ux = bx / d, uy = by / d, vx = -uy, vy = ux;      // langs en dwars op de lijn A→B
+  const toLL = (x, y) => ({ lat: +(start.lat + y / ky).toFixed(5), lng: +(start.lng + x / kx).toFixed(5) });
+  let total = 1 + AB_SHAPES.length, done = 0;
+  const tick = () => onProgress(++done, total);
+  // 1. De directe route: zegt hoe kronkelig de wegen hier zijn, en is zelf een kandidaat als je niet verder wilt
+  const direct = await planOne(start, t.sport, d, 'ab0', null, undefined, end);
+  tick();
+  const out = [direct];
+  if (target <= direct.distance * 1.1) {
+    // Niet (veel) verder dan direct: twee kleine varianten met een lichte boog
+    total = 3;
+    for (const side of [1, -1]) {
+      try { const k = 0.18, p = [[0.5, side]]; out.push(await planOne(start, t.sport, target, 'ab' + side, p.map(([f, s]) => toLL(ux * d * f + vx * d * k * s, uy * d * f + vy * d * k * s)), undefined, end)); } catch {}
+      tick();
+    }
+    return out;
+  }
+  const rf0 = Math.max(1.05, Math.min(1.8, direct.distance / d));   // hoeveel langer de weg is dan hemelsbreed
+  const pathLen = (pts) => { let L = 0, px = ax, py = ay; for (const [x, y] of [...pts, [bx, by]]) { L += Math.hypot(x - px, y - py); px = x; py = y; } return L; };
+  const place = (shape, k) => shape.map(([f, s]) => [ux * d * f + vx * d * k * s, uy * d * f + vy * d * k * s]);
+  const widthFor = (shape, straight) => {      // breedte k zodat de rechte lijnen samen 'straight' meter zijn
+    let lo = 0, hi = 0.5;
+    while (pathLen(place(shape, hi)) < straight && hi < 200) hi *= 2;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (pathLen(place(shape, m)) < straight) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  };
+  const jobs = AB_SHAPES.map(async (shape, i) => {
+    await new Promise((r) => setTimeout(r, i * 250));
+    try {
+      let rf = rf0, k = widthFor(shape, target / rf);
+      let r = await planOne(start, t.sport, target, 'ab' + (i + 1), place(shape, k).map(([x, y]) => toLL(x, y)), bike ? 'brouter' : undefined, end);
+      const ratio = r.distance / target;
+      if (ratio < 0.9 || ratio > 1.1) {
+        rf = Math.max(1, rf * ratio); k = widthFor(shape, target / rf);
+        try { const r2 = await planOne(start, t.sport, target, 'ab' + (i + 1), place(shape, k).map(([x, y]) => toLL(x, y)), r.src, end); if (Math.abs(r2.distance / target - 1) < Math.abs(ratio - 1)) r = r2; } catch {}
+      }
+      out.push(r);
+    } catch (e) { out.push({ error: e.message }); }
+    tick();
+  });
+  await Promise.all(jobs);
+  const ok = out.filter((r) => !r.error);
+  const close = ok.filter((r) => Math.abs(r.distance / target - 1) <= 0.2);
+  return close.length >= 3 ? close : ok.sort((a, b) => Math.abs(a.distance / target - 1) - Math.abs(b.distance / target - 1)).slice(0, Math.max(3, close.length));
 }
 
 // Vraagt rondjes op bij openrouteservice en GraphHopper, plus heuvelrondjes als je veel hoogtemeters wilt.

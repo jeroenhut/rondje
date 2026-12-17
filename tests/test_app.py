@@ -152,3 +152,20 @@ def test_keerpunt_met_verschoven_punten(desktop):
     }""")
     assert 800 < r['spurs'] < 1000, r
     assert r['maxLat'] < 53.0005, r
+
+
+def test_van_a_naar_b_met_omweg(desktop):
+    open_app(desktop)
+    desktop.click('.seg[data-key="trip"] button[data-v="ab"]')
+    assert desktop.locator('#endBox').is_visible()
+    assert desktop.locator('#goTxt').inner_text() == 'Zoek routes'
+    desktop.evaluate("() => { Rondje.state.start = {lat: 53.17, lng: 6.60}; }")
+    desktop.evaluate("() => setEnd({lat: 53.17, lng: 6.80}, 'Test')")   # ±13 km verderop
+    assert 'omweg' in desktop.locator('#abHint').inner_text() or 'hemelsbreed' in desktop.locator('#abHint').inner_text()
+    desktop.fill('#distance', '50')
+    desktop.click('#btnGo')
+    desktop.wait_for_selector('.rcard', timeout=20000)
+    r = desktop.evaluate("() => Rondje.state.routes.map(r => ({ end: r.end, via: r.via && r.via.length, km: r.distance / 1000 }))")
+    assert all(x['end'] for x in r), r
+    assert any(x['via'] for x in r), r
+    assert 'Route A' in desktop.locator('.rcard h3').first.inner_text()

@@ -60,8 +60,9 @@ const setPref = (k, v) => { const p = prefs(); p[k] = v; Store.set('prefs', p); 
 
 /* ---------- 2. Training ---------- */
 const state = {
-  training: Object.assign({ sport: 'run', distanceKm: 8, type: 'easy', hills: 'any', surface: 'any', character: 'auto', intervals: null, source: 'formulier', title: '' }, Store.get('lastTraining', {})),
+  training: Object.assign({ sport: 'run', distanceKm: 8, type: 'easy', hills: 'any', surface: 'any', character: 'auto', trip: 'loop', intervals: null, source: 'formulier', title: '' }, Store.get('lastTraining', {})),
   start: null,
+  end: Store.get('lastEnd', null),
   routes: [],
   selected: 0
 };

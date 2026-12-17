@@ -4,8 +4,9 @@
 
 /* ---------- 8. UI ---------- */
 const COLORS = ['#1C4F9C', '#F08700', '#1F8A35'];
-const NAMES = ['Rondje A', 'Rondje B', 'Rondje C'];
-let map, startMarker, layers = [], extras = [];
+const isAB = () => state.training.trip === 'ab';
+const nm = (i) => (isAB() ? 'Route ' : 'Rondje ') + 'ABC'[i];
+let map, startMarker, endMarker, layers = [], extras = [];
 
 function initMap() {
   if (!window.L) { $('#map').innerHTML = '<div class="empty mute">Kaart kon niet laden. Controleer je internet.</div>'; return; }
@@ -33,11 +34,52 @@ function initMap() {
   // Zo raak je je rondjes niet kwijt door per ongeluk op de kaart te tikken.
   map.on('click', (e) => {
     if (state.routes.length && !state.pickArmed) { setStatus('Wil je ergens anders starten? Tik op "Kies op kaart" en daarna op de kaart.'); return; }
+    const which = state.pickArmed === 'end' || (!state.pickArmed && isAB() && state.start && !state.end) ? 'end' : 'start';
     state.pickArmed = false; $('#map').classList.remove('picking');
-    setStart({ lat: e.latlng.lat, lng: e.latlng.lng }, 'Gekozen op de kaart');
+    const p = { lat: e.latlng.lat, lng: e.latlng.lng };
+    if (which === 'end') setEnd(p, 'Gekozen op de kaart'); else setStart(p, 'Gekozen op de kaart');
   });
   const last = Store.get('lastStart', null);
   if (last) setStart(last, 'Vorig startpunt', true);
+  if (state.end) setEnd(state.end, 'Vorig eindpunt', true);
+}
+
+// Spelden: rondje = één groene speld met finishvlag; A naar B = groene startspeld A en een finishspeld B
+const PIN = (fill, inner) => '<svg width="34" height="42" viewBox="0 0 34 42" aria-hidden="true"><path d="M17 41S3 26 3 16a14 14 0 0 1 28 0c0 10-14 25-14 25z" fill="' + fill + '" stroke="#fff" stroke-width="2.5"/>' + inner + '</svg>';
+const FLAG = '<rect x="10" y="9" width="12" height="9" fill="#fff"/><path d="M10 9h3v3h-3zM16 9h3v3h-3zM13 12h3v3h-3zM19 12h3v3h-3zM10 15h3v3h-3zM16 15h3v3h-3z" fill="#15305F"/><path d="M10 9v14" stroke="#fff" stroke-width="2"/>';
+const LETTER = (c) => '<text x="17" y="21" text-anchor="middle" font-family="Baloo 2, Inter, sans-serif" font-weight="800" font-size="15" fill="#fff">' + c + '</text>';
+const pinIcon = (html) => L.divIcon({ className: '', iconSize: [34, 42], iconAnchor: [17, 40], html });
+function updatePins() {
+  if (!map) return;
+  const ab = isAB();
+  if (startMarker) { startMarker.setIcon(pinIcon(ab ? PIN('#1F8A35', LETTER('A')) : PIN('#1F8A35', FLAG))); startMarker.options.title = ab ? 'Start (A)' : 'Start en finish'; }
+  if (ab && state.end) {
+    if (endMarker) endMarker.setLatLng([state.end.lat, state.end.lng]);
+    else endMarker = L.marker([state.end.lat, state.end.lng], { keyboard: false, title: 'Finish (B)', zIndexOffset: 900, icon: pinIcon(PIN('#15305F', FLAG)) });
+    if (!map.hasLayer(endMarker)) endMarker.addTo(map);
+  } else if (endMarker && map.hasLayer(endMarker)) map.removeLayer(endMarker);
+}
+function clearRoutes(msg) {
+  if (!state.routes.length) return;
+  state.routes = [];
+  if (map) { layers.concat(extras).forEach((l) => map.removeLayer(l)); layers = []; extras = []; }
+  $('#results').innerHTML = '<div class="card empty mute">' + msg + '</div>';
+}
+function setEnd(p, label, quiet) {
+  state.end = p;
+  $('#endText').textContent = label + ' (' + p.lat.toFixed(4) + ', ' + p.lng.toFixed(4) + ')';
+  Store.set('lastEnd', p);
+  if (!quiet) clearRoutes('Nieuw eindpunt gekozen. Tik op <b>Zoek routes</b> voor routes van A naar B.');
+  updatePins(); abHint();
+  if (!quiet && map && state.start) map.fitBounds(L.latLngBounds([[state.start.lat, state.start.lng], [p.lat, p.lng]]), { padding: [40, 40], maxZoom: 14 });
+}
+function abHint() {
+  const el = $('#abHint'); if (!el) return;
+  if (!state.start || !state.end) { el.textContent = ''; return; }
+  const d = haversine([state.start.lng, state.start.lat], [state.end.lng, state.end.lat]) / 1000;
+  const want = state.training.distanceKm;
+  el.textContent = 'A en B liggen hemelsbreed ' + d.toFixed(1).replace('.', ',') + ' km uit elkaar. ' +
+    (want > d * 1.6 ? 'Je wilt ' + String(want).replace('.', ',') + ' km, dus Trainingsrondje maakt er een omweg van.' : 'Wil je een omweg? Zet de afstand hoger dan de directe route.');
 }
 
 function setStart(p, label, quiet) {
@@ -52,11 +94,11 @@ function setStart(p, label, quiet) {
     $('#results').innerHTML = '<div class="card empty mute">Nieuw startpunt gekozen. Tik op <b>Zoek rondjes</b> voor rondjes vanaf hier.</div>';
   }
   if (!map) return;
-  if (startMarker) startMarker.setLatLng([p.lat, p.lng]);
+  if (startMarker) { startMarker.setLatLng([p.lat, p.lng]); updatePins(); abHint(); }
   // Start = finish: geblokte finishvlag in een groene speld, zoals het logo van Van Start tot Finish
   else startMarker = L.marker([p.lat, p.lng], { keyboard: false, title: 'Start en finish', zIndexOffset: 1000, icon: L.divIcon({ className: '', iconSize: [34, 42], iconAnchor: [17, 40],
     html: '<svg width="34" height="42" viewBox="0 0 34 42" aria-hidden="true"><path d="M17 41S3 26 3 16a14 14 0 0 1 28 0c0 10-14 25-14 25z" fill="#1F8A35" stroke="#fff" stroke-width="2.5"/>' +
-      '<rect x="10" y="9" width="12" height="9" fill="#fff"/><path d="M10 9h3v3h-3zM16 9h3v3h-3zM13 12h3v3h-3zM19 12h3v3h-3zM10 15h3v3h-3zM16 15h3v3h-3z" fill="#15305F"/><path d="M10 9v14" stroke="#fff" stroke-width="2"/></svg>' }) }).addTo(map);
+      '<rect x="10" y="9" width="12" height="9" fill="#fff"/><path d="M10 9h3v3h-3zM16 9h3v3h-3zM13 12h3v3h-3zM19 12h3v3h-3zM10 15h3v3h-3zM16 15h3v3h-3z" fill="#15305F"/><path d="M10 9v14" stroke="#fff" stroke-width="2"/></svg>' }) }).addTo(map), updatePins(), abHint();
   if (!quiet || !layers.length) map.setView([p.lat, p.lng], Math.max(map.getZoom(), 13));
 }
 
@@ -102,6 +144,10 @@ function renderForm() {
   $('#routeSum').textContent = CHAR_TXT[t.character || 'auto'] + ' · ' + HILLS_TXT[t.hills] + ' · ' + SURF_TXT[effSurface(t)];
   $('#charHint').textContent = (t.character === 'auto' || !t.character ? 'Nu: ' + CHAR_TXT[charOf(t)] + '. ' : '') + CHAR_HINT[charOf(t)];
   $('#formSumTxt').textContent = SPORTS[t.sport].label + ' · ' + String(t.distanceKm).replace('.', ',') + ' km · ' + TYPES[t.type].toLowerCase() + (t.intervals && t.type === 'interval' ? ' ' + t.intervals.reps + '×' + t.intervals.value + ' ' + t.intervals.unit : '');
+  const ab = t.trip === 'ab';
+  $('#endBox').hidden = !ab; $('#lStartA').hidden = !ab;
+  $('#goTxt').textContent = ab ? 'Zoek routes' : 'Zoek rondjes';
+  abHint();
   $('#surfBox').hidden = t.sport !== 'run';
   $('#surfNote').hidden = t.sport === 'run';
   $('#surfNote').innerHTML = t.sport === 'road'
@@ -207,7 +253,7 @@ function renderChips() {
   if (!state.routes.length) { el.hidden = true; return; }
   el.hidden = false;
   el.innerHTML = state.routes.map((r, i) => '<button type="button" data-chip="' + i + '" aria-pressed="' + (i === state.selected) + '" style="--rc:' + COLORS[i] + '">' +
-    '<span class="dot"></span><b>' + NAMES[i].slice(-1) + '</b><span>' + (r.distance / 1000).toFixed(1).replace('.', ',') + ' km · ' + Math.round(r.ascent) + ' m' + (r.signals ? ' · ' + r.signals.length + '<svg class="li" style="margin:0 0 0 3px" viewBox="0 0 24 24" aria-label="stoplichten"><rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/></svg>' : '') + '</span></button>').join('');
+    '<span class="dot"></span><b>' + 'ABC'[i] + '</b><span>' + (r.distance / 1000).toFixed(1).replace('.', ',') + ' km · ' + Math.round(r.ascent) + ' m' + (r.signals ? ' · ' + r.signals.length + '<svg class="li" style="margin:0 0 0 3px" viewBox="0 0 24 24" aria-label="stoplichten"><rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/></svg>' : '') + '</span></button>').join('');
 }
 function renderResults(fitAll) {
   const t = state.training, el = $('#results');
@@ -217,8 +263,8 @@ function renderResults(fitAll) {
     const a = r.advice, c = COLORS[i];
     const s = r.surface;
     return '<div class="rcard" style="--rc:' + c + '" aria-pressed="' + (i === state.selected) + '" data-i="' + i + '">' +
-      '<div class="rhead"><span class="dot"></span><h3>' + NAMES[i] + '</h3>' +
-      '<button class="ghost" data-sel="' + i + '" aria-label="Toon ' + NAMES[i] + ' op de kaart">Op kaart</button></div>' +
+      '<div class="rhead"><span class="dot"></span><h3>' + nm(i) + '</h3>' +
+      '<button class="ghost" data-sel="' + i + '" aria-label="Toon ' + nm(i) + ' op de kaart">Op kaart</button></div>' +
       '<div class="stats"><span><b>' + (r.distance / 1000).toFixed(1) + '</b> km</span><span><b>' + Math.round(r.ascent) + '</b> m klimmen</span>' +
       (s.unknown >= 0.95 ? '<span class="mute">ondergrond onbekend</span>' : '<span><b>' + Math.round(s.paved * 100) + '%</b> verhard' + (s.unknown > 0.25 ? ' <span class="mute">(' + Math.round(s.unknown * 100) + '% onbekend)</span>' : '') + '</span>') +
       (r.signals ? '<span><b>' + r.signals.length + '</b> ' + (r.signals.length === 1 ? 'stoplicht' : 'stoplichten') + '</span>' : '') +
@@ -348,7 +394,7 @@ function downloadGpx(i) {
   const blob = new Blob([toGpx(r, name)], { type: 'application/gpx+xml' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'rondje-' + stamp + '-' + NAMES[i].slice(-1).toLowerCase() + '.gpx';
+  a.download = 'rondje-' + stamp + '-' + 'ABC'[i].toLowerCase() + '.gpx';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
@@ -392,11 +438,16 @@ async function go() {
   renderForm();
   if (!orsKey()) { $('#settings').showModal(); setStatus('Vul eerst je gratis OpenRouteService-sleutel in.'); return; }
   if (!state.start) { setStatus('Kies eerst een startpunt: tik op Mijn locatie of op de kaart.'); return; }
+  if (isAB() && !state.end) { setStatus('Kies nog een eindpunt (B): zoek een adres of tik op "Kies op kaart" bij Eindpunt.'); return; }
+  const ab = isAB() && haversine([state.start.lng, state.start.lat], [state.end.lng, state.end.lat]) > 300;
   const btn = $('#btnGo'); btn.disabled = true;
   try {
-    setStatus('Rondjes zoeken…');
-    const cands = await getCandidates(state.start, t, (n, m) => setStatus('Rondjes zoeken… ' + n + ' van ' + m));
-    await processCandidates(cands, t, cands.length + ' rondjes bekeken, dit zijn de beste ' + Math.min(3, cands.length) + '.');
+    const W = ab ? 'Routes' : 'Rondjes';
+    setStatus(W + ' zoeken…');
+    const prog = (n, m) => setStatus(W + ' zoeken… ' + n + ' van ' + m);
+    const cands = ab ? await getABCandidates(state.start, state.end, t, prog) : await getCandidates(state.start, t, prog);
+    await processCandidates(cands, t, cands.length + ' ' + W.toLowerCase() + ' bekeken, dit zijn de beste ' + Math.min(3, cands.length) + '.' +
+      (isAB() && !ab ? ' A en B liggen vlak bij elkaar, dus het werden rondjes.' : ''));
   } catch (e) {
     showError(e, go);
   } finally { btn.disabled = false; }
@@ -407,7 +458,7 @@ function shareUrl(r) {
   const t = state.training;
   // ?r=lat,lng,sport,lengte,seed,training,km,planner  (+ &w=lat,lng;lat,lng voor heuvelrondjes langs tussenpunten)
   return location.origin + location.pathname + '?r=' + [state.start.lat.toFixed(5), state.start.lng.toFixed(5), r.sport || t.sport, r.ask, r.seed, t.type, t.distanceKm, r.src || 'ors'].join(',') +
-    (r.via ? '&w=' + r.via.map((v) => v.lat + ',' + v.lng).join(';') : '');
+    (r.via ? '&w=' + r.via.map((v) => v.lat + ',' + v.lng).join(';') : '') + (r.end ? '&e=' + r.end.lat.toFixed(5) + ',' + r.end.lng.toFixed(5) : '');
 }
 async function openShared() {
   const m = new URLSearchParams(location.search).get('r');
@@ -416,13 +467,17 @@ async function openShared() {
   const w = new URLSearchParams(location.search).get('w');
   const via = w ? w.split(';').map((x) => x.split(',').map(Number)).filter((x) => x.length === 2 && !x.some(isNaN)).map(([la, ln]) => ({ lat: la, lng: ln })) : null;
   if (!SPORTS[sport] || isNaN(+lat) || isNaN(+lng)) return false;
+  const e2 = (new URLSearchParams(location.search).get('e') || '').split(',').map(Number);
+  const end = e2.length === 2 && !e2.some(isNaN) ? { lat: e2[0], lng: e2[1] } : null;
+  state.training.trip = end ? 'ab' : 'loop';
   Object.assign(state.training, { sport, type: TYPES[type] ? type : 'easy', distanceKm: +km || Math.round(+ask / 100) / 10, source: 'formulier', title: '' });
   renderForm();
   setStart({ lat: +lat, lng: +lng }, 'Startpunt van het gedeelde rondje');
+  if (end) setEnd(end, 'Eindpunt van de gedeelde route', true);
   const run = async () => {
     try {
       setStatus('Gedeeld rondje ophalen…');
-      const r = await planOne(state.start, sport, +ask, isNaN(+seed) ? seed : +seed, via && via.length ? via : null, srcName === 'gh' ? 'gh' : 'ors');
+      const r = await planOne(state.start, sport, +ask, isNaN(+seed) ? seed : +seed, via && via.length ? via : null, PLANNERS[srcName] ? srcName : 'ors', end);
       await processCandidates([r], state.training, 'Dit is het rondje dat met je gedeeld is. Zoek gerust zelf nieuwe rondjes.');
     } catch (e) { showError(e, run); }
   };
@@ -446,6 +501,7 @@ document.querySelectorAll('.seg[data-key]').forEach((g) => g.addEventListener('c
   if (g.dataset.key === 'sport') prefetch();
   renderForm();
 }));
+$('#distance').addEventListener('input', () => { const v = parseFloat($('#distance').value); if (v > 0) { state.training.distanceKm = v; abHint(); } });
 $('#distance').addEventListener('change', () => { state.training.distanceKm = parseFloat($('#distance').value) || state.training.distanceKm; renderForm(); prefetch(); });
 $('#btnParse').addEventListener('click', () => {
   const txt = $('#freeText').value.trim(); if (!txt) return;
@@ -493,9 +549,8 @@ res.addEventListener('pointermove', (e) => { const svg = e.target.closest('.prof
 res.addEventListener('pointerout', (e) => { const svg = e.target.closest('.prof'); if (svg && !svg.contains(e.relatedTarget)) profileLeave(svg); });
 res.addEventListener('pointerover', (e) => { const c = e.target.closest('.rcard'); if (c && !c.contains(e.relatedTarget)) preview(+c.dataset.i); });
 res.addEventListener('pointerout', (e) => { const c = e.target.closest('.rcard'); if (c && !c.contains(e.relatedTarget)) endPreview(); });
-$('#addrForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const q = $('#addr').value.trim(), list = $('#addrList'); if (!q) return;
+async function searchAddr(q, list, onPick) {
+  if (!q) return;
   list.hidden = false; list.innerHTML = '<li class="mute" style="padding:10px 12px;font-size:14px">Zoeken…</li>';
   try {
     const c = map ? map.getCenter() : null;
@@ -509,11 +564,27 @@ $('#addrForm').addEventListener('submit', async (e) => {
     }).join('');
     list.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       const x = f[+b.dataset.k], [lng, lat] = x.geometry.coordinates;
-      setStart({ lat, lng }, b.textContent.split(',').slice(0, 2).join(','));
-      list.hidden = true; $('#addr').value = '';
+      onPick({ lat, lng }, b.textContent.split(',').slice(0, 2).join(','));
+      list.hidden = true;
     }));
-  } catch { list.innerHTML = '<li class="mute" style="padding:10px 12px;font-size:14px">Adres zoeken lukt nu niet. Tik op de kaart om je start te kiezen.</li>'; }
+  } catch { list.innerHTML = '<li class="mute" style="padding:10px 12px;font-size:14px">Adres zoeken lukt nu niet. Tik op de kaart om een punt te kiezen.</li>'; }
+}
+$('#addrForm').addEventListener('submit', (e) => { e.preventDefault(); searchAddr($('#addr').value.trim(), $('#addrList'), (p, l) => { setStart(p, l); $('#addr').value = ''; }); });
+$('#endForm').addEventListener('submit', (e) => { e.preventDefault(); searchAddr($('#endAddr').value.trim(), $('#endList'), (p, l) => { setEnd(p, l); $('#endAddr').value = ''; }); });
+$('#btnPickEnd').addEventListener('click', () => {
+  state.pickArmed = 'end'; $('#map').classList.add('picking');
+  setStatus('Tik op de kaart om je eindpunt (B) te kiezen.');
+  if (window.innerWidth <= 860) $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
+$('#btnSwap').addEventListener('click', () => {
+  if (!state.start || !state.end) return;
+  const a = state.start, b = state.end;
+  setStart(b, 'Startpunt (was B)'); setEnd(a, 'Eindpunt (was A)');
+});
+document.querySelector('.seg[data-key="trip"]').addEventListener('click', () => setTimeout(() => {
+  clearRoutes(isAB() ? 'Kies een eindpunt en tik op <b>Zoek routes</b>.' : 'Tik op <b>Zoek rondjes</b> voor rondjes vanaf je start.');
+  updatePins(); renderForm();
+}));
 $('#btnPick').addEventListener('click', () => {
   state.pickArmed = true; $('#map').classList.add('picking');
   setStatus('Tik op de kaart om je startpunt te kiezen.');

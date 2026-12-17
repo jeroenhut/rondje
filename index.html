@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=202612162115">
+<link rel="stylesheet" href="css/app.css?v=202612170938">
 </head>
 <body>
 
@@ -150,7 +150,15 @@
 
       <!-- Thema 3: start -->
       <section class="theme" role="group" aria-labelledby="th2">
-        <h2 class="th" id="th2"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Start</h2>
+        <h2 class="th" id="th2"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Start en finish</h2>
+        <div>
+          <span class="lbl" id="lTrip">Soort tocht</span>
+          <div class="seg" role="group" aria-labelledby="lTrip" data-key="trip">
+            <button data-v="loop" aria-pressed="true"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/></svg><span class="lg">Rondje (terug bij start)</span><span class="sm">Rondje</span></button>
+            <button data-v="ab" aria-pressed="false"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 17c6-1 2-9 10-10"/></svg><span class="lg">Van A naar B</span><span class="sm">A → B</span></button>
+          </div>
+        </div>
+        <span class="lbl" id="lStartA" hidden>Startpunt (A)</span>
         <div class="row" style="flex-wrap:wrap">
           <button class="ghost" id="btnPick" type="button" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7v6M9 10h6"/></svg>Kies op kaart</button>
           <button class="ghost" id="btnLocate" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>Mijn locatie</button>
@@ -162,6 +170,21 @@
           <button class="ghost" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Zoek</button>
         </form>
         <ul class="addrlist" id="addrList" hidden></ul>
+        <div id="endBox" class="endbox" hidden>
+          <span class="lbl">Eindpunt (B)</span>
+          <div class="row" style="flex-wrap:wrap">
+            <button class="ghost" id="btnPickEnd" type="button" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><path d="M12 7v6M9 10h6"/></svg>Kies op kaart</button>
+            <button class="ghost" id="btnSwap" type="button" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Wissel A en B</button>
+            <span class="loc mute" id="endText">Nog geen eindpunt. Zoek een adres of tik op "Kies op kaart".</span>
+          </div>
+          <form class="row" id="endForm" role="search">
+            <label class="sr" for="endAddr">Adres of plaats van het eindpunt</label>
+            <input type="text" id="endAddr" placeholder="Eindpunt: adres, plaats of plek" autocomplete="off">
+            <button class="ghost" style="flex:none"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Zoek</button>
+          </form>
+          <ul class="addrlist" id="endList" hidden></ul>
+          <p class="mute hint" id="abHint"></p>
+        </div>
         <p class="prefetch mute" id="prefetch" aria-live="polite"></p>
       </section>
 
@@ -189,7 +212,7 @@
         </div>
       </section>
 
-      <button class="primary" id="btnGo"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Zoek rondjes</button>
+      <button class="primary" id="btnGo"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span id="goTxt">Zoek rondjes</span></button>
       <p class="mute" id="status" role="status" style="margin:0;font-size:14px"></p>
     </section>
 
@@ -262,13 +285,13 @@
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/basis.js?v=202612162115"></script>
-<script src="js/routes.js?v=202612162115"></script>
-<script src="js/data.js?v=202612162115"></script>
-<script src="js/kenmerken.js?v=202612162115"></script>
-<script src="js/keuze.js?v=202612162115"></script>
-<script src="js/figuren.js?v=202612162115"></script>
-<script src="js/ui.js?v=202612162115"></script>
+<script src="js/basis.js?v=202612170938"></script>
+<script src="js/routes.js?v=202612170938"></script>
+<script src="js/data.js?v=202612170938"></script>
+<script src="js/kenmerken.js?v=202612170938"></script>
+<script src="js/keuze.js?v=202612170938"></script>
+<script src="js/figuren.js?v=202612170938"></script>
+<script src="js/ui.js?v=202612170938"></script>
 
 </body>
 </html>

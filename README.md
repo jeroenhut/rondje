@@ -15,6 +15,10 @@ Trainingsrondje is een open source-project van [Van Start tot Finish](https://va
 
 ---
 
+## Van A naar B
+
+Naast rondjes kan Trainingsrondje ook routes van A naar B plannen. Wil je verder dan de directe route, dan legt het tussenpunten links en rechts van de lijn A→B (een boog, een brede omweg of een slinger) en stelt de breedte van de omweg bij tot de route ongeveer de gevraagde lengte heeft.
+
 ## Wat het kan
 
 | | |
