@@ -339,3 +339,9 @@ header{overflow:clip}
 /* Van A naar B */
 .endbox{display:flex;flex-direction:column;gap:10px;margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
 .endbox .hint:empty{display:none}
+
+/* Balkje onder de kaart tijdens het verder zoeken */
+.morebar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:8px 0 0;padding:8px 12px;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.morebar button{min-height:40px}
+/* Legenda van de ondergrond: elk item heel op een regel */
+.skey{flex-wrap:wrap;gap:4px 12px!important}.skey span{white-space:nowrap}

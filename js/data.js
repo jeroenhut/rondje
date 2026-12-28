@@ -3,118 +3,90 @@
    Licentie: GPL-3.0-or-later. Alle bestanden delen één globale scope en worden in vaste volgorde geladen (zie index.html). */
 
 /* ---------- 5a. Context: data die voor alle routes geldt ---------- */
-// Eén keer ophalen per zoekactie: stoplichten in het gebied (Overpass) en het weer (Open-Meteo).
+// Het weer wordt één keer per zoekactie opgehaald (vaak al vóór het zoeken) en gedeeld door iedereen die het nodig heeft.
+const pre = { wx: null, wxKey: '' };
+function weatherFor(start) {
+  const k = start.lat.toFixed(2) + ',' + start.lng.toFixed(2) + '@' + Math.round(startMoment() / 3600000);
+  if (pre.wxKey !== k || !pre.wx) {
+    pre.wxKey = k;
+    pre.wx = fetchWeather(start, startMoment()).catch(() => { if (pre.wxKey === k) pre.wxKey = ''; return null; });
+  }
+  return pre.wx;
+}
 async function loadContext(cands, start) {
   const ctx = { signals: null, wind: null, weather: null, failed: [] };
-  let s = 90, w = 180, n = -90, e = -180;
-  for (const r of cands) for (const c of r.coords) { s = Math.min(s, c[1]); n = Math.max(n, c[1]); w = Math.min(w, c[0]); e = Math.max(e, c[0]); }
-  const box = { s, w, n, e };
-  const wk = start.lat.toFixed(2) + ',' + start.lng.toFixed(2) + '@' + Math.round(startMoment() / 3600000);
-  // Stoplichten zijn optioneel en mogen het zoeken nooit ophouden: hooguit 6 seconden wachten, daarna gaan ze op de achtergrond door.
-  const wantSig = prefs().signals;
-  const sigBase = !wantSig ? Promise.resolve(null) : (boxCovers(pre.sigBox, box) && pre.sig ? pre.sig.then((v) => v || fetchSignals(box)) : fetchSignals(box));
-  const sigP = Promise.race([sigBase, new Promise((r) => setTimeout(() => r('later'), 6000))]).then((v) => { if (v === 'later') { sigBase.then((x) => lateSignals(x, box)).catch(() => {}); throw new Error('later'); } return v; });
-  const wxP = pre.wxKey === wk && pre.wx ? pre.wx.then((v) => v || fetchWeather(start, startMoment())) : fetchWeather(start, startMoment());
-  await Promise.all([
-    sigP.then((v) => { ctx.signals = v; }).catch(() => { if (wantSig) ctx.failed.push('stoplichten'); }),
-    wxP.then((v) => { ctx.wind = v.wind; ctx.weather = v.weather; }).catch(() => ctx.failed.push('weer'))
-  ]);
+  const v = await weatherFor(start);
+  if (v) { ctx.wind = v.wind; ctx.weather = v.weather; } else ctx.failed.push('weer');
   return ctx;
 }
 
-// Stoplichten veranderen zelden: bewaar ze 60 dagen op dit apparaat, per gebied.
-const SIG_CACHE = 'sigcache';
-function sigFromCache(b) {
-  const hit = (Store.get(SIG_CACHE, []) || []).find((e) => boxCovers(e.box, b) && Date.now() - e.t < 60 * 864e5);
-  return hit ? hit.pts.filter((p) => p[1] >= b.s && p[1] <= b.n && p[0] >= b.w && p[0] <= b.e) : null;
+// De windrichting moet bekend zijn vóór het plannen, zodat rondjes meteen de goede kant op gaan.
+// planWind = de kant (kompasgraden) waar het verste punt van het rondje moet liggen, of null als de wind er niet toe doet.
+let planWind = null;
+async function setPlanWind(start) {
+  planWind = null;
+  const want = prefs().windStart;
+  if (want === 'any') return;
+  const v = await Promise.race([weatherFor(start), new Promise((r) => setTimeout(() => r(null), 2500))]);
+  if (v && v.wind && v.wind.speed >= 10) planWind = want === 'tail' ? (v.wind.from + 180) % 360 : v.wind.from;
 }
-function sigToCache(b, pts) {
-  const c = (Store.get(SIG_CACHE, []) || []).filter((e) => !boxCovers(b, e.box));
-  c.unshift({ box: b, t: Date.now(), pts: pts.map((p) => [+p[0].toFixed(5), +p[1].toFixed(5)]) });
-  Store.set(SIG_CACHE, c.slice(0, 6));
-}
-async function fetchSignals(b) {
-  const cached = sigFromCache(b);
-  if (cached) return cached;
-  const pad = 0.002;
-  const bb = [b.s - pad, b.w - pad, b.n + pad, b.e + pad].map((x) => x.toFixed(5)).join(',');
-  const q = '[out:json][timeout:25];(node["highway"="traffic_signals"](' + bb + ');node["crossing"="traffic_signals"](' + bb + '););out skel;';
-  // Gratis Overpass-servers zijn soms vol of in storing: een paar rondes proberen, met pauzes ertussen.
-  const servers = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-  let lastErr = null;
-  for (let round = 0; round < 4; round++) {
-    for (const url of servers) {
-      try {
-        const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 25000);
-        const res = await fetch(url + '?data=' + encodeURIComponent(q), { signal: ctrl.signal }); // GET: werkt op alle servers
-        clearTimeout(timer);
-        if (!res.ok) throw new Error('Overpass ' + res.status);
-        const j = JSON.parse(await res.text());
-        if (!j || !Array.isArray(j.elements)) throw new Error('Overpass gaf geen data');
-        const pts = clusterPoints(j.elements.filter((x) => x.lat != null).map((x) => [x.lon, x.lat]), 40);
-        sigToCache(b, pts);
-        return pts;
-      } catch (e) { lastErr = e; }
-    }
-    await new Promise((r) => setTimeout(r, 3000 * (round + 1)));
+
+/* ---------- Stoplichten: alleen langs de gekozen routes, op de achtergrond ---------- */
+// Lijn vereenvoudigen (Douglas-Peucker), zodat het verzoek klein blijft. tol in meters.
+function simplifyLine(c, tol) {
+  const keep = new Set([0, c.length - 1]), todo = [[0, c.length - 1]];
+  while (todo.length) {
+    const [i, j] = todo.pop(); let m = 0, k = -1;
+    for (let q = i + 1; q < j; q++) { const x = segDist(c[q], c[i], c[j]); if (x > m) { m = x; k = q; } }
+    if (m > tol) { keep.add(k); todo.push([i, k], [k, j]); }
   }
-  throw lastErr || new Error('Overpass niet bereikbaar');
+  return [...keep].sort((x, y) => x - y).map((k) => c[k]);
+}
+async function signalsAlong(r) {
+  let tol = 25, line = simplifyLine(r.coords, tol);
+  while (line.length > 220) line = simplifyLine(r.coords, tol *= 1.5);
+  const near = '(around:' + Math.round(tol + 25) + ',' + line.map((c) => c[1].toFixed(4) + ',' + c[0].toFixed(4)).join(',') + ')';
+  const q = '[out:json][timeout:20];(node["highway"="traffic_signals"]' + near + ';node["crossing"="traffic_signals"]' + near + ';);out skel;';
+  let err;
+  for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const res = await fetch(url + '?data=' + encodeURIComponent(q), { signal: ctrl.signal }); if (!res.ok) throw new Error('Overpass ' + res.status);
+      const j = await res.json(); if (!Array.isArray(j.elements)) throw new Error('Overpass gaf geen data');
+      return clusterPoints(j.elements.filter((x) => x.lat != null).map((x) => [x.lon, x.lat]), 40);
+    } catch (e) { err = e; } finally { clearTimeout(timer); }
+  }
+  throw err;
+}
+// Na het tonen van de routes: stoplichten erbij zoeken en verwerken. De volgorde van de routes blijft gelijk.
+async function addSignals(routes, t, ctx) {
+  let ok = 0;
+  for (const r of routes) {                          // na elkaar: de gratis server staat maar een paar verzoeken tegelijk toe
+    try {
+      const own = Object.assign({}, ctx, { signals: await signalsAlong(r) });
+      if (state.routes !== routes) return;           // intussen is er opnieuw gezocht
+      Enrichers.filter((f) => ['signals', 'straightStretch'].includes(f.name)).forEach((f) => f(r, t, own));
+      ok++;
+    } catch {}
+  }
+  if (state.routes !== routes) return;
+  if (ok === routes.length) {
+    routes.forEach((r) => { r.advice = advise(r, routes, t, ctx); r.plan = buildPlan(r, t, ctx); });
+    renderResults();
+    setStatus('Stoplichten langs de routes zijn verwerkt.');
+  } else { routes.forEach((r) => { r.signals = null; }); setStatus('De stoplichten zijn nu niet op te halen; de routes zelf kloppen gewoon.'); }
 }
 
 /* ---------- 5a'. Alvast ophalen zodra er een startpunt is ---------- */
-// Stoplichten in een vierkant rond de start dat groot genoeg is voor de gekozen afstand, en het weer.
-const pre = { sig: null, sigBox: null, sigKey: '', wx: null, wxKey: '' };
-function preBox(start, km) {
-  const R = Math.max(1500, km * 1000 * 0.45) + 300;
-  const dLat = R / 110540, dLng = R / (111320 * Math.cos(start.lat * Math.PI / 180));
-  return { s: start.lat - dLat, n: start.lat + dLat, w: start.lng - dLng, e: start.lng + dLng };
-}
-const boxCovers = (a, b) => a && b && a.s <= b.s && a.n >= b.n && a.w <= b.w && a.e >= b.e;
 let preTimer = null;
 function prefetch(delay = 400) {
   clearTimeout(preTimer);
   preTimer = setTimeout(() => {
     if (!state.start) return;
-    const box = preBox(state.start, state.training.distanceKm);
     const el = $('#prefetch');
-    let busy = 0; const done = () => { if (--busy === 0) el.textContent = preText(); };
-    if (prefs().signals && !boxCovers(pre.sigBox, box)) {
-      // iets ruimer ophalen, zodat een iets langere afstand niet meteen opnieuw hoeft
-      const big = preBox(state.start, state.training.distanceKm * 1.3);
-      pre.sigBox = big; busy++;
-      pre.sig = fetchSignals(big).then((v) => { pre.sigN = v.length; lateSignals(v, big); return v; }).catch(() => { pre.sigBox = null; pre.sigN = null; return null; });
-      pre.sig.then(done);
-    }
-    const wk = state.start.lat.toFixed(2) + ',' + state.start.lng.toFixed(2) + '@' + Math.round(startMoment() / 3600000);
-    if (pre.wxKey !== wk) {
-      pre.wxKey = wk; busy++;
-      pre.wx = fetchWeather(state.start, startMoment()).catch(() => { pre.wxKey = ''; return null; });
-      pre.wx.then(done);
-    }
-    if (busy) el.textContent = prefs().signals ? 'Stoplichten en weer worden alvast opgehaald…' : 'Weer wordt alvast opgehaald…';
+    el.textContent = 'Weer wordt alvast opgehaald…';
+    weatherFor(state.start).then((v) => { el.textContent = v ? 'Klaar: weer geladen.' : 'Weer nu niet bereikbaar.'; });
   }, delay);
-}
-// Stoplichten die pas na het zoeken binnenkomen, alsnog verwerken (zonder de volgorde te veranderen)
-function lateSignals(v, box) {
-  const c = state.ctx;
-  if (!v || !c || c.signals || !state.routes.length) return;
-  let s = 90, w = 180, n = -90, e = -180;
-  for (const r of state.routes) for (const p of r.coords) { s = Math.min(s, p[1]); n = Math.max(n, p[1]); w = Math.min(w, p[0]); e = Math.max(e, p[0]); }
-  if (!boxCovers(box, { s, w, n, e })) return;
-  c.signals = v; c.failed = c.failed.filter((x) => x !== 'stoplichten');
-  const names = ['signals', 'straightStretch'];
-  state.routes.forEach((r) => { Enrichers.filter((f) => names.includes(f.name)).forEach((f) => f(r, state.training, c)); r.advice = advise(r, state.routes, state.training, c); r.plan = buildPlan(r, state.training, c); });
-  renderResults();
-  setStatus('Stoplichten zijn alsnog binnen en verwerkt.');
-}
-function preText() {
-  const parts = [];
-  if (prefs().signals) {
-    if (pre.sigN != null) parts.push(pre.sigN + ' kruispunten met stoplichten in de buurt');
-    else parts.push('stoplichten nog niet binnen');
-  }
-  parts.push(pre.wxKey ? 'weer geladen' : 'weer nu niet bereikbaar');
-  return 'Klaar: ' + parts.join(', ') + '.';
 }
 
 // Stoplichten op één kruispunt (vaak 4–8 palen) tellen als één kruispunt.

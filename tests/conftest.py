@@ -77,4 +77,4 @@ def search(pg, text='8 km hardlopen, 3x5 min interval'):
     box = pg.locator('#map').bounding_box()
     pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
     pg.click('#btnGo')
-    pg.wait_for_function('() => document.querySelectorAll(".rcard").length === 3', timeout=20000)
+    pg.wait_for_function('() => document.querySelectorAll(".rcard").length === 3 && !document.querySelector("#btnGo").disabled', timeout=30000)

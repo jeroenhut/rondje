@@ -64,7 +64,9 @@ const state = {
   start: null,
   end: Store.get('lastEnd', null),
   routes: [],
-  selected: 0
+  selected: 0,
+  search: 0,          // nummer van de lopende zoekactie
+  touched: false      // heeft iemand de eerste routes al aangeraakt?
 };
 
 const SPORTS = {

@@ -237,7 +237,9 @@ function stripAt(p) {
 function gravelTour(start, end, strips, budget, variant, taken) {
   const kx = 111320 * Math.cos(start.lat * Math.PI / 180), ky = 110540, ROAD = 1.3;      // weg is ±1,3× zo lang als hemelsbreed
   const xy = (p) => [(p[0] - start.lng) * kx, (p[1] - start.lat) * ky], D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * ROAD;
-  const S = [0, 0], E = end ? xy([end.lng, end.lat]) : S, dir = variant * 2.399;           // gulden hoek: goed verdeelde richtingen
+  const S = [0, 0], E = end ? xy([end.lng, end.lat]) : S, 
+    // Voorkeursrichting: met wind rond de gewenste kant, anders goed verdeeld (gulden hoek)
+    dir = planWind != null && !end ? (90 - planWind + SPREAD[variant % SPREAD.length]) * Math.PI / 180 : variant * 2.399;
   const far = variant % 2, g = gravelArea(start, end, budget / 1000), side = variant % 4 < 2 ? 1 : -1;
   let pool = strips.filter((s) => s.len >= 350 && !s.a && !s.b && !s.bad && GRAVEL_W[s.k]).map((s) => {
     const A = xy(s.c[0]), B = xy(s.c[s.c.length - 1]), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
@@ -343,7 +345,7 @@ async function gravelRoutes(start, end, t, count, onDone) {
       tour = gravelTour(start, end, list, budget, k, others);
     }
     if (best) out.push(best);
-    onDone();
+    onDone(best);
   }));
   return out;
 }

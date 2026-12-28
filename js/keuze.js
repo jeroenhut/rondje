@@ -48,10 +48,15 @@ function scoreAndPick(routes, t) {
   routes.sort((a, b) => b.score - a.score);
   // Kies 3 die genoeg van elkaar verschillen
   const picked = [];
-  for (const r of routes) {
-    if (picked.every((p) => overlap(p, r) < 0.7)) picked.push(r);
-    if (picked.length === 3) break;
+  const take = (list, max) => { for (const r of list) { if (picked.length >= 3) return; if (!picked.includes(r) && picked.every((p) => overlap(p, r) < max)) picked.push(r); } };
+  if (t.sport === 'gravel') {
+    // Op de gravelfiets hoort er geen asfaltroute tussen omdat die toevallig 'anders' is: eerst alles met minstens
+    // de helft van het gravelaandeel van de beste route, en liever twee routes die wat op elkaar lijken dan asfalt.
+    const v = (r) => (GRAVEL_W.g * (r.gravelM || 0) + GRAVEL_W.s * (r.softM || 0)) / (r.distance || 1), top = Math.max(...routes.map(v));
+    const good = routes.filter((r) => v(r) >= 0.5 * top);
+    take(good, 0.7); take(good, 0.92);
   }
+  take(routes, 0.7);
   for (const r of routes) { if (picked.length >= 3) break; if (!picked.includes(r)) picked.push(r); }
   return picked;
 }
@@ -104,9 +109,9 @@ function advise(r, all, t, ctx) {
   const wp = prefs().windStart;
   if (r.wind && ctx.wind && ctx.wind.speed >= 10 && (t.sport !== 'run' || wp !== 'any')) {
     const d = r.wind.first - r.wind.second;
-    if (d > 3) (wp === 'tail' ? cons : pros).push('Eerst tegenwind, terug met de wind mee');
-    else if (d < -3) (wp === 'head' ? cons : pros).push('Eerst wind mee, terug tegenwind');
-    else pros.push('Wind vooral van opzij, heen en terug ongeveer gelijk');
+    if (d > 3) (wp === 'tail' ? cons : pros).push('Eerst tegenwind, ' + (r.end ? 'daarna' : 'terug') + ' met de wind mee');
+    else if (d < -3) (wp === 'head' ? cons : pros).push('Eerst wind mee, ' + (r.end ? 'daarna' : 'terug') + ' tegenwind');
+    else pros.push(r.end ? 'Wind in beide helften ongeveer gelijk' : 'Wind vooral van opzij, heen en terug ongeveer gelijk');
   }
   // Ondergrond
   if (r.surface.unknown < 0.6 && r.surface.paved > 0.9) (t.sport === 'gravel' ? cons : pros).push('Vrijwel alles verhard');

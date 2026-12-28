@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=202612282351">
+<link rel="stylesheet" href="css/app.css?v=202612290001">
 </head>
 <body>
 
@@ -208,7 +208,7 @@
               <button data-v="5" aria-pressed="false">5 (sneller)</button><button data-v="8" aria-pressed="false">8 (meer keus)</button>
             </div></div>
           <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="avoidRepeat"> Vermijd stukken die je twee keer doet</label>
-          <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="useSignals"> Stoplichten meetellen (experimenteel, kan traag zijn)</label>
+          <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="useSignals"> Stoplichten langs de gekozen routes tonen</label>
         </div>
       </section>
 
@@ -220,6 +220,7 @@
       <div class="mapcol">
       <div id="map" role="region" aria-label="Kaart"></div>
       <div class="rchips" id="rchips" role="group" aria-label="Kies een rondje" hidden></div>
+      <p class="morebar" id="moreBar" role="status" hidden></p>
       <div class="legend mute"><span><i style="background:#DC2626"></i>stoplicht</span><span><i style="background:#FACC15;border-radius:3px"></i>stuk voor intervallen of klim</span><span><i style="background:#1D4ED8"></i>pijl = richting</span><span><i style="background:repeating-linear-gradient(90deg,#92400E 0 3px,transparent 3px 6px);border-radius:2px;width:18px"></i>zand, gras, bospad</span><span><i style="background:#FBBF24;border-radius:2px;width:18px"></i>gravel</span></div>
       </div>
       <div class="results" id="results">
@@ -285,14 +286,14 @@
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/basis.js?v=202612282351"></script>
-<script src="js/routes.js?v=202612282351"></script>
-<script src="js/gravel.js?v=202612282351"></script>
-<script src="js/data.js?v=202612282351"></script>
-<script src="js/kenmerken.js?v=202612282351"></script>
-<script src="js/keuze.js?v=202612282351"></script>
-<script src="js/figuren.js?v=202612282351"></script>
-<script src="js/ui.js?v=202612282351"></script>
+<script src="js/basis.js?v=202612290001"></script>
+<script src="js/routes.js?v=202612290001"></script>
+<script src="js/gravel.js?v=202612290001"></script>
+<script src="js/data.js?v=202612290001"></script>
+<script src="js/kenmerken.js?v=202612290001"></script>
+<script src="js/keuze.js?v=202612290001"></script>
+<script src="js/figuren.js?v=202612290001"></script>
+<script src="js/ui.js?v=202612290001"></script>
 
 </body>
 </html>

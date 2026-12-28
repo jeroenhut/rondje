@@ -117,12 +117,8 @@ def handle_external(route, u):
         return True
     if 'overpass' in u and 'data=' in u:
         q = urllib.parse.unquote_plus(route.request.url.split('data=',1)[1])
-        sb, wb, nb, eb = map(float, re.search(r'\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\)', q).groups())
-        rnd = random.Random(7); els = []
-        for k in range(400):
-            la = sb + rnd.random() * (nb - sb); lo = wb + rnd.random() * (eb - wb)
-            els.append({'type': 'node', 'id': k, 'lat': la, 'lon': lo}); els.append({'type': 'node', 'id': 10000 + k, 'lat': la + 0.0001, 'lon': lo})
-        route.fulfill(status=200, content_type='application/json', body=json.dumps({'elements': els}))
+        line = list(map(float, re.search(r'around:\d+,([-\d.,]+)\)', q).group(1).split(',')))
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'elements': [{'type': 'node', 'id': k, 'lat': line[2 * k], 'lon': line[2 * k + 1]} for k in range(5, 8)]}))
         return True
     if 'open-meteo' in u:
         now = int(time.time()) // 3600 * 3600

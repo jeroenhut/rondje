@@ -60,6 +60,7 @@ function updatePins() {
   } else if (endMarker && map.hasLayer(endMarker)) map.removeLayer(endMarker);
 }
 function clearRoutes(msg) {
+  state.search++; moreBar('');
   if (!state.routes.length) return;
   state.routes = [];
   if (map) { layers.concat(extras).forEach((l) => map.removeLayer(l)); layers = []; extras = []; }
@@ -87,7 +88,8 @@ function setStart(p, label, quiet) {
   $('#locText').textContent = label + ' (' + p.lat.toFixed(4) + ', ' + p.lng.toFixed(4) + ')';
   Store.set('lastStart', p);
   prefetch(quiet ? 800 : 0);
-  // Nieuw startpunt: oude rondjes kloppen niet meer
+  // Nieuw startpunt: oude rondjes kloppen niet meer, en een lopende zoekactie ook niet
+  if (!quiet) { state.search++; moreBar(''); }
   if (!quiet && state.routes.length) {
     state.routes = [];
     if (map) { layers.concat(extras).forEach((l) => map.removeLayer(l)); layers = []; extras = []; }
@@ -277,7 +279,7 @@ function renderResults(fitAll) {
       planHtml(r.plan, i === state.selected) +
       directionsHtml(r) +
       '<div class="ract"><button class="ghost" data-gpx="' + i + '"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>GPX</button>' +
-      '<button class="ghost" data-share="' + i + '"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Deel rondje</button></div>' +
+      '<button class="ghost" data-share="' + i + '"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>' + (r.end ? 'Deel route' : 'Deel rondje') + '</button></div>' +
       '</div>';
   }).join('');
   renderChips();
@@ -391,18 +393,18 @@ function toGpx(r, name) {
 function downloadGpx(i) {
   const r = state.routes[i], t = state.training;
   const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const name = 'Rondje ' + SPORTS[t.sport].label.toLowerCase() + ' ' + (r.distance / 1000).toFixed(1) + ' km';
+  const name = (r.end ? 'Route ' : 'Rondje ') + SPORTS[t.sport].label.toLowerCase() + ' ' + (r.distance / 1000).toFixed(1) + ' km';
   const blob = new Blob([toGpx(r, name)], { type: 'application/gpx+xml' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'rondje-' + stamp + '-' + 'ABC'[i].toLowerCase() + '.gpx';
+  a.download = (r.end ? 'route-' : 'rondje-') + stamp + '-' + 'ABC'[i].toLowerCase() + '.gpx';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
 // Gemeenschappelijke verwerking: context (weer), kenmerken, kiezen, advies en plan, tonen
-async function processCandidates(cands, t, label) {
-  setStatus('Weer ophalen…');
+async function processCandidates(cands, t, label, update) {
+  if (!update) setStatus('Weer ophalen…');
   const ctx = await loadContext(cands, state.start);
   state.ctx = ctx;
   cands.forEach((r) => Enrichers.forEach((fn) => fn(r, t, ctx)));
@@ -415,8 +417,8 @@ async function processCandidates(cands, t, label) {
   state.routes.forEach((r) => { r.advice = advise(r, state.routes, t, ctx); r.plan = buildPlan(r, t, ctx); r.est = routeTime(r, t, ctx); });
   state.selected = 0;
   renderResults(true);
-  setStatus(label + (ctx.failed.length ? ' Kon ' + ctx.failed.join(' en ') + ' nu niet ophalen' + (ctx.failed.includes('stoplichten') ? '; ze komen er later nog bij als het lukt.' : '.') : ''));
-  if (window.innerWidth <= 860) {
+  setStatus(label + (ctx.failed.length ? ' Kon ' + ctx.failed.join(' en ') + ' nu niet ophalen' + '.' : ''));
+  if (window.innerWidth <= 860 && !update) {
     // Telefoon: formulier inklappen tot één regel, dan naar de kaart
     $('#formCard').classList.add('collapsed'); $('#formSum').hidden = false;
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -442,17 +444,53 @@ async function go() {
   if (isAB() && !state.end) { setStatus('Kies nog een eindpunt (B): zoek een adres of tik op "Kies op kaart" bij Eindpunt.'); return; }
   const ab = isAB() && haversine([state.start.lng, state.start.lat], [state.end.lng, state.end.lat]) > 300;
   const btn = $('#btnGo'); btn.disabled = true;
+  const id = ++state.search, W = ab ? 'Routes' : 'Rondjes', w = W.toLowerCase();
+  let first = null;                                  // de eerste goede routes, alvast getoond terwijl het zoeken doorgaat
+  state.touched = false; moreBar('');
   try {
-    const W = ab ? 'Routes' : 'Rondjes';
     setStatus(W + ' zoeken…');
-    const prog = (n, m) => setStatus(m ? W + ' zoeken… ' + n + ' van ' + m : 'Gravelstroken in de buurt opzoeken…');
-    const cands = ab ? await getABCandidates(state.start, state.end, t, prog) : await getCandidates(state.start, t, prog);
-    await processCandidates(cands, t, cands.length + ' ' + W.toLowerCase() + ' bekeken, dit zijn de beste ' + Math.min(3, cands.length) + '.' +
-      (isAB() && !ab ? ' A en B liggen vlak bij elkaar, dus het werden rondjes.' : ''));
+    if (!ab) await setPlanWind(state.start); else planWind = null;
+    const prog = (n, m) => {
+      if (id !== state.search) return;
+      const txt = m ? n + ' van ' + m : '';
+      setStatus(m ? W + ' zoeken… ' + txt : 'Gravelstroken in de buurt opzoeken…');
+      if (first) moreBar('Dit zijn de eerste ' + w + '. Ik zoek nog even door… ' + txt);
+    };
+    const early = (list) => {
+      if (first || id !== state.search) return;
+      first = processCandidates(list, t, W + ' zoeken…').catch(() => {});
+      moreBar('Dit zijn de eerste ' + w + '. Ik zoek nog even door…');
+    };
+    const cands = ab ? await getABCandidates(state.start, state.end, t, prog, early) : await getCandidates(state.start, t, prog, early);
+    await first;
+    if (id !== state.search) return;                 // intussen is de start, de finish of de tocht veranderd
+    const label = cands.length + ' ' + w + ' bekeken, dit zijn de beste ' + Math.min(3, cands.length) + '.' +
+      (isAB() && !ab ? ' A en B liggen vlak bij elkaar, dus het werden rondjes.' : '');
+    const signals = () => { if (prefs().signals) addSignals(state.routes, t, state.ctx); };
+    const finish = async () => { moreBar(''); await processCandidates(cands, t, label, !!first); signals(); };
+    if (first && state.touched) {
+      // Er wordt al gekeken: niets onder je vingers verwisselen, maar betere routes aanbieden
+      setStatus(label); signals();
+      if (betterThan(cands, t)) moreBar('Er zijn betere ' + w + ' gevonden.', 'Toon ze', finish); else moreBar('');
+    } else await finish();
   } catch (e) {
-    showError(e, go);
+    moreBar(''); if (id === state.search) showError(e, go);
   } finally { btn.disabled = false; }
 }
+// Zou de eindkeuze andere routes geven dan wat er nu staat?
+function betterThan(cands, t) {
+  const shown = state.routes, chosen = cands.slice();
+  chosen.forEach((r) => { if (!shown.includes(r)) Enrichers.forEach((fn) => fn(r, t, state.ctx)); });
+  return scoreAndPick(chosen, t).some((r) => !shown.includes(r));
+}
+// Balkje onder de kaart: het zoeken gaat nog door, of er zijn betere routes klaar
+function moreBar(text, label, onClick) {
+  const el = $('#moreBar'); el.hidden = !text; el.textContent = text;
+  if (!label) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.textContent = label;
+  b.addEventListener('click', onClick); el.append(b);
+}
+for (const s of ['#results', '#map', '#rchips']) $(s).addEventListener('pointerdown', () => { state.touched = true; });
 
 // Gedeeld rondje: ?r=lat,lng,sport,lengte,seed,training,km — dezelfde aanvraag geeft hetzelfde rondje
 function shareUrl(r) {
@@ -528,7 +566,7 @@ $('#icsFile').addEventListener('change', async (e) => {
   if (state.routes.length && state.ctx) { state.routes.forEach((r) => { r.plan = buildPlan(r, state.training, state.ctx); }); renderResults(); }
 }));
 $('#advFold').addEventListener('click', () => { setPref('show', !prefs().show); renderPrefs(); });
-$('#useSignals').addEventListener('change', (e) => { setPref('signals', e.target.checked); if (e.target.checked) prefetch(0); else $('#prefetch').textContent = preText(); });
+$('#useSignals').addEventListener('change', (e) => { setPref('signals', e.target.checked); if (e.target.checked && state.routes.length && state.ctx) addSignals(state.routes, state.training, state.ctx); });
 document.querySelectorAll('[data-pref]').forEach((g) => g.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   setPref(g.dataset.pref, g.dataset.pref === 'candidates' ? +b.dataset.v : b.dataset.v); renderPrefs();
@@ -601,7 +639,7 @@ $('#results').addEventListener('click', (e) => {
     const text = 'Trainingsrondje: ' + (r.distance / 1000).toFixed(1).replace('.', ',') + ' km ' + SPORTS[r.sport || state.training.sport].label.toLowerCase() + ', ' + Math.round(r.ascent) + ' m klimmen';
     (async () => {
       try { if (navigator.share) { await navigator.share({ title: 'Trainingsrondje', text, url }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
-      try { await navigator.clipboard.writeText(url); sh.lastChild.textContent = 'Link gekopieerd!'; setTimeout(() => { sh.lastChild.textContent = 'Deel rondje'; }, 2500); }
+      try { await navigator.clipboard.writeText(url); const old = sh.lastChild.textContent; sh.lastChild.textContent = 'Link gekopieerd!'; setTimeout(() => { sh.lastChild.textContent = old; }, 2500); }
       catch { window.prompt('Kopieer deze link:', url); }
     })();
     return;
