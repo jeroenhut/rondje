@@ -125,7 +125,7 @@ def test_a_naar_b_gravel(desktop):
 def test_racefiets_lange_rustige_wegen(desktop):
     open_app(desktop)
     r = desktop.evaluate("""async () => {
-      const S = %s, t = { sport: 'road', distanceKm: 80, type: 'long', character: 'auto' }, list = await gravelStrips(gravelArea(S, null, 80), 'road'), t0 = performance.now(), out = [];
+      const S = %s, t = { sport: 'road', distanceKm: 80, type: 'long', character: 'auto' }, list = await gravelStrips(gravelArea(S, null, 80, 'road'), 'road'), t0 = performance.now(), out = [];
       for (let v = 0; v < 4; v++) {
         const x = gravelTour(S, null, list, 80000, v, new Set(), t); let par = 0;
         x.strips.forEach((a, i) => x.strips.forEach((b, j) => { if (i < j && lineDist(stripPoint(a, .5), b.c) < 300) par++; }));
@@ -147,6 +147,7 @@ def test_racefiets_zoeken_en_terugval(desktop):
     open_app(desktop)
     search(desktop, '60 km racefiets duurrit')
     assert len([u for u in urls if 'engineMode' not in u]) >= 5
+    assert 'langs rustige wegen' in desktop.text_content('#status')
     assert desktop.evaluate("() => state.routes.every(r => r.flow >= 0)")
     desktop.route('**/api/interpreter**', lambda x: x.abort())
     desktop.evaluate("() => { delete stripMem.road; }")
@@ -154,6 +155,7 @@ def test_racefiets_zoeken_en_terugval(desktop):
     desktop.click('#btnGo')
     desktop.wait_for_function("() => !document.querySelector('#btnGo').disabled", timeout=30000)
     assert desktop.locator('.rcard').count() == 3 and all('engineMode' in u for u in urls), urls
+    assert 'niet op te halen' in desktop.text_content('#status')
 
 
 def test_racefiets_a_naar_b_met_omweg(desktop):
@@ -161,3 +163,13 @@ def test_racefiets_a_naar_b_met_omweg(desktop):
     r = desktop.evaluate("""async () => { const c = await getABCandidates(%s, {lat: 53.0, lng: 6.55}, { sport: 'road', distanceKm: 60, type: 'long', character: 'auto' }, () => {});
       return [c.filter(x => x.roadFinder !== undefined).length, c.every(x => x.end)]; }""" % HAREN)
     assert r[0] >= 1 and r[1], r
+
+
+def test_racefiets_niet_over_gravel(desktop):
+    """Uit de praktijk: rondje B had 6,3 km gravel voor een racefiets."""
+    open_app(desktop)
+    r = desktop.evaluate("""() => {
+      const mk = (id, g, x0) => { const c = []; for (let i = 0; i < 400; i++) c.push([x0 + i * 1e-3, 53]); return { id, gravelM: g, softM: 0, distance: 79000, ascent: 60, coords: c, surface: { unpaved: g / 79000, paved: 1 - g / 79000 }, repeatShare: 0, stretch: { len: 5000 }, turnsPerKm: 1, street: 0, mainRoad: .4, cycleway: .4, offroad: 0, bigRoad: 0, flow: id === 2 ? .9 : .6 }; };
+      return scoreAndPick([mk(1, 0, 6), mk(2, 6300, 7), mk(3, 0, 8), mk(4, 200, 9)], { sport: 'road', distanceKm: 80, type: 'long', hills: 'hilly' }).map(q => q.id).sort();
+    }""")
+    assert r == [1, 3, 4], r

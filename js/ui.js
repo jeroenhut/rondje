@@ -465,7 +465,7 @@ async function go() {
     await first;
     if (id !== state.search) return;                 // intussen is de start, de finish of de tocht veranderd
     const label = cands.length + ' ' + w + ' bekeken, dit zijn de beste ' + Math.min(3, cands.length) + '.' +
-      (isAB() && !ab ? ' A en B liggen vlak bij elkaar, dus het werden rondjes.' : '');
+      (isAB() && !ab ? ' A en B liggen vlak bij elkaar, dus het werden rondjes.' : '') + stripNote(cands, t);
     const signals = () => { if (prefs().signals) addSignals(state.routes, t, state.ctx); };
     const finish = async () => { moreBar(''); await processCandidates(cands, t, label, !!first); signals(); };
     if (first && state.touched) {
@@ -476,6 +476,14 @@ async function go() {
   } catch (e) {
     moreBar(''); if (id === state.search) showError(e, go);
   } finally { btn.disabled = false; }
+}
+// Eerlijk melden of het zoeken langs goede wegen of gravelstroken is gelukt
+function stripNote(cands, t) {
+  if (t.sport === 'run') return '';
+  const road = t.sport === 'road', n = cands.filter((r) => (road ? r.roadFinder : r.gravelFinder) != null).length, what = road ? 'rustige wegen' : 'gravelstroken';
+  if (n) return ' Daarvan ' + n + ' langs ' + what + '.';
+  const err = stripErr[stripKey(t)];
+  return err ? ' De ' + what + ' uit OpenStreetMap waren nu niet op te halen (' + err + '). Probeer het straks nog eens.' : '';
 }
 // Zou de eindkeuze andere routes geven dan wat er nu staat?
 function betterThan(cands, t) {

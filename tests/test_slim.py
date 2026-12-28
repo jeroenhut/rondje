@@ -114,3 +114,27 @@ def test_namen_bij_a_naar_b(desktop):
         desktop.locator('[data-gpx="0"]').click()
     assert d.value.suggested_filename.startswith('route-')
     assert '<name>Route gravel' in open(d.value.path()).read()
+
+
+def test_vlak_land_heeft_geen_hoogtemeters_maar_heuvels_wel(desktop):
+    """Uit de praktijk: rondje door Groningen gaf 85 m klimmen door ruis in het hoogtemodel."""
+    open_app(desktop)
+    r = desktop.evaluate("""() => { let x = 7; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647, N = Array.from({ length: 2100 }, () => rnd());
+      const mk = (f) => { const raw = []; for (let i = 0; i < 2000; i++) { const h = N[i >> 2] > .93 ? 4 : 0; raw.push([i * 40, f(i * 40) + h + N[i]]); } return smoothProfile(raw).ascent; };
+      return [mk(() => 1), mk(d => 30 * (1 - Math.cos(d / 6000 * 2 * Math.PI))), mk(d => 75 * (1 - Math.cos(d / 9000 * 2 * Math.PI)))]; }""")
+    assert r[0] < 15, r                                   # vlak
+    assert 760 < r[1] < 960 and 1250 < r[2] < 1500, r     # 13 heuvels van 60 m; 9 van 150 m
+
+
+def test_racefietsrondje_is_een_open_ronde(desktop):
+    open_app(desktop)
+    r = desktop.evaluate("""() => { const S = {lat: 53.17, lng: 6.6}, t = { sport: 'road', distanceKm: 80, type: 'long', character: 'auto' }, res = []; planWind = null;
+      for (let land = 1; land <= 4; land++) { let x = land * 7919; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647, parts = [], N = 26, st = .024;
+        const P = (i, j) => { let h = Math.sin(i * 127.1 * land + j * 311.7) * 43758.5; h -= Math.floor(h); return [+(S.lng + (i - N / 2 + h * .7) * st).toFixed(5), +(S.lat + (j - N / 2 + h * .5) * st * .6).toFixed(5)]; };
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (const e of [[1, 0], [0, 1]]) if (rnd() < .6) parts.push({ id: parts.length, k: rnd() < .4 ? 't' : 'q', q: .45 + rnd() * .7, c: [P(i, j), P(i + e[0], j + e[1])], a: 0, b: 0 });
+        const list = mergeStrips(parts, 8000);
+        for (let v = 0; v < 5; v++) { const o = gravelTour(S, null, list, 80000, v, new Set(), t), p = [S, ...o.via, S].map(q => [q.lng * 66900, q.lat * 110540]); let A = 0, L = 0;
+          for (let i = 1; i < p.length; i++) { A += p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1]; L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); } res.push([2 * Math.PI * Math.abs(A) / L / L, o.est / 1000]); } }
+      return { rond: res.reduce((a, q) => a + q[0], 0) / res.length, len: res.map(q => q[1]) }; }""")
+    print(r)
+    assert r['rond'] > 0.55 and all(68 < x < 92 for x in r['len']), r

@@ -176,6 +176,23 @@ const Enrichers = [
 // Profiel elke 20 m herbemonsteren, met een voortschrijdend gemiddelde van ±40 m gladstrijken,
 // en stijgen pas tellen als het meer dan 2 m oploopt t.o.v. het laatste dal (zoals Garmin en Strava ook filteren).
 // Getest: ruis op vlak land valt weg (20 m echt → 22 m), en in heuvels blijft het meeste klimwerk staan.
+function movingAvg(E, k) {
+  const P = [0]; for (const e of E) P.push(P[P.length - 1] + e);
+  return E.map((_, i) => { const a = Math.max(0, i - k), b = Math.min(E.length - 1, i + k); return (P[b + 1] - P[a]) / (b - a + 1); });
+}
+const movingMedian = (E, k) => E.map((_, i) => { const s = E.slice(Math.max(0, i - k), i + k + 1).sort((x, y) => x - y); return s[s.length >> 1]; });
+// Hoe heuvelachtig is het hier? Hoogteverschil binnen 2 km voor en na dit punt: onder 12 m = vlak (0), boven 35 m = heuvels (1)
+function hilliness(E) {
+  const M = movingAvg(E, 10), out = []; let w = 0;
+  for (let i = 0; i < E.length; i++) {
+    if (i % 25 === 0) {
+      const s = []; for (let j = Math.max(0, i - 100); j <= Math.min(E.length - 1, i + 100); j += 5) s.push(M[j]);
+      s.sort((x, y) => x - y); w = Math.max(0, Math.min(1, (s[Math.floor(s.length * 0.93)] - s[Math.floor(s.length * 0.07)] - 12) / 23));
+    }
+    out.push(w);
+  }
+  return out;
+}
 function smoothProfile(raw) {
   const total = raw[raw.length - 1][0], step = 20, E = [];
   let j = 1;
@@ -184,9 +201,13 @@ function smoothProfile(raw) {
     const a = raw[j - 1], b = raw[j] || a, u = b[0] > a[0] ? Math.max(0, Math.min(1, (d - a[0]) / (b[0] - a[0]))) : 0;
     E.push([d, a[1] + (b[1] - a[1]) * u]);
   }
-  const half = 2, S = E.map((p, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - half); k <= Math.min(E.length - 1, i + half); k++) { s += E[k][1]; n++; } return [p[0], s / n]; });
-  const th = 2; let ref = S[0][1], asc = 0, desc = 0;
-  for (const [, e] of S) {
+  const e0 = E.map((p) => p[1]), fine = movingAvg(e0, 2), flat = movingAvg(movingMedian(e0, 12), 12), hilly = hilliness(e0);
+  // Heuvels: licht gladstrijken (±40 m). Vlak land: stevig (±240 m, met mediaan), want daar zijn alle hobbels bomen, bruggen en
+  // gebouwen in het hoogtemodel. 'hilly' (0..1) schuift per plek tussen die twee, en ook de drempel gaat dan mee (2 tot 3,5 m).
+  const S = E.map((p, i) => [p[0], hilly[i] * fine[i] + (1 - hilly[i]) * flat[i]]);
+  let ref = S[0][1], asc = 0, desc = 0;
+  for (let i = 0; i < S.length; i++) {
+    const e = S[i][1], th = 3.5 - 1.5 * hilly[i];
     if (e - ref >= th) { asc += e - ref; ref = e; }
     else if (ref - e >= th) { desc += ref - e; ref = e; }
   }

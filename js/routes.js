@@ -216,7 +216,7 @@ async function hillSpots(start, lengthM) {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) pts.push(Object.assign(P(j * cell - span / 2, i * cell - span / 2), { i, j }));
   await elevations(pts);
   const lo = Math.min(...pts.map((p) => p.e)), hi = Math.max(...pts.map((p) => p.e));
-  if (hi - lo < 25) return [];                                       // vlak land: niets te halen
+  if (hi - lo < 40) return [];                                       // vlak land: niets te halen
   for (const p of pts) {                                             // heuvelachtig = hoog én veel verschil met de buren
     let diff = 0, n = 0;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = (a || b) && p.i + a >= 0 && p.i + a < N && p.j + b >= 0 && p.j + b < N && pts[(p.i + a) * N + p.j + b]; if (q) { diff += Math.abs(p.e - q.e); n++; } }
@@ -395,6 +395,16 @@ async function getCandidates(start, t, onProgress, onPartial) {
     } catch (e) { out.push({ error: e.message }); }
     tick();
   };
+  // Racefiets: tussenpunten die op een onverhard stuk uitkomen weglaten en opnieuw plannen
+  const pavedVia = async (r, name) => {
+    if (t.sport !== 'road' || !r.via) return r;
+    const bad = [], pts = r.coords; let m = 0;
+    for (const [i0, i1, v] of (r.extras.surface && r.extras.surface.values) || []) if (UNPAVED.has(v)) for (let i = i0; i < i1 && i + 1 < pts.length; i++) { m += haversine(pts[i], pts[i + 1]); bad.push(pts[i]); }
+    if (m < 500) return r;
+    const via = r.via.filter((p) => !bad.some((b) => haversine([p.lng, p.lat], b) < 700));
+    if (via.length < 2 || via.length === r.via.length) return r;
+    try { const r2 = await planOne(start, t.sport, target, name, via); return Math.abs(r2.distance / target - 1) <= 0.25 ? r2 : r; } catch { return r; }
+  };
   // Rondje langs tussenpunten; klopt de lengte niet, dan één keer opnieuw met 'again(factor)' als nieuwe punten
   const viaLoop = async (name, via, again, flag) => {
     try {
@@ -404,6 +414,7 @@ async function getCandidates(start, t, onProgress, onPartial) {
         const v2 = again(1 / ratio);
         if (v2) try { const r2 = await planOne(start, t.sport, target, name, v2); if (Math.abs(r2.distance / target - 1) < Math.abs(ratio - 1)) r = r2; } catch {}
       }
+      r = await pavedVia(r, name);
       if (flag) r[flag] = true;
       out.push(r);
     } catch (e) { out.push({ error: e.message }); }
@@ -417,7 +428,7 @@ async function getCandidates(start, t, onProgress, onPartial) {
     jobs.push(...extra.map((pl, i) => one(100 + i + 1, 200 + i * 400, pl)));
   }
   if (nGravel) jobs.push(gravelRoutes(start, null, t, nGravel, (x) => { if (x) out.push(x); tick(); }));
-  if (nRoad) jobs.push(gravelStrips(gravelArea(start, null, t.distanceKm), 'road').catch(() => []).then((list) => {
+  if (nRoad) jobs.push(gravelStrips(gravelArea(start, null, t.distanceKm, 'road'), 'road').catch(() => []).then((list) => {
     if (enoughStrips(list, 'road')) return gravelRoutes(start, null, t, nRoad, (x) => { if (x) out.push(x); tick(); });
     total += 2 - nRoad;                              // geen wegen gevonden: dan twee gewone rondjes extra
     return Promise.all([one(seedOf(n + 3), 0, main), one(seedOf(n + 4), 350, main)]);

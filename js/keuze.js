@@ -57,6 +57,11 @@ function scoreAndPick(routes, t) {
     const good = routes.filter((r) => v(r) >= 0.5 * top);
     take(good, 0.7); take(good, 0.92);
   }
+  if (t.sport === 'road') {
+    // Racefiets: rondjes met een onverhard stuk alleen als er te weinig andere zijn
+    const good = routes.filter((r) => (r.gravelM || 0) + (r.softM || 0) <= Math.max(300, 0.01 * r.distance));
+    take(good, 0.7); take(good, 0.92);
+  }
   take(routes, 0.7);
   for (const r of routes) { if (picked.length >= 3) break; if (!picked.includes(r)) picked.push(r); }
   return picked;
@@ -92,7 +97,7 @@ function advise(r, all, t, ctx) {
   if (r.roadFinder) pros.push('Gepland langs ' + r.roadFinder + ' rustige of doorgaande wegen (' + Math.round(r.stripM / 1000) + ' km)');
   if (t.sport === 'road' && r.flow >= 0.5) pros.push(Math.round(r.flow * 100) + '% op stukken van minstens 1,5 km zonder scherpe bocht');
   if (r.gravelFinder) pros.push('Gepland langs ' + r.gravelFinder + ' gravel- en zandstroken' + (r.farthest ? ', tot ' + Math.round(r.farthest / 1000) + (r.end ? ' km naast de directe lijn' : ' km van de start') : ''));
-  if (r.hillFinder) pros.push('Gepland langs de heuvels in de buurt');
+  if (r.hillFinder && perKm >= 3) pros.push('Gepland langs de heuvels in de buurt');
   // Klim
   if (r.climb && (t.type === 'hills' || t.hills === 'hilly') && r.climb.gain >= 8 && r.climb.grade >= 1.5)
     pros.push('Klim van ' + fmtKm(r.climb.len) + ', +' + Math.round(r.climb.gain) + ' m (' + r.climb.grade.toFixed(1).replace('.', ',') + '%) na ' + fmtKm(r.climb.from));

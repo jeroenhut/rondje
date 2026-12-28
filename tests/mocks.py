@@ -100,11 +100,10 @@ def handle_external(route, u):
     if 'heigit' in u and 'directions' in u:
         route.fulfill(status=200, content_type='application/json', body=json.dumps(fake_route(route.request.post_data)))
         return True
-    if 'overpass' in u and 'chipseal' in urllib.parse.unquote_plus(u):
+    if 'overpass' in u and '"highway"="tertiary"' in urllib.parse.unquote_plus(u):
         # racefiets: wegenraster van 3 km; elke tertiary heeft een fietspad op 20 m ernaast; dorpswegen met 30 km/u
         q = urllib.parse.unquote_plus(u)
-        ring = list(map(float, re.search(r'poly:"([^"]+)"', q).group(1).split()))
-        s, n, w, e = min(ring[::2]), max(ring[::2]), min(ring[1::2]), max(ring[1::2])
+        s, w, n, e = map(float, re.search(r'\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\)', q).groups())
         X, Y = 0.045, 0.027; els = []
         def rd(a, b, **tags):
             els.append({'type': 'way', 'id': len(els), 'tags': dict(surface='asphalt', **tags), 'geometry': [{'lon': a[0] + (b[0] - a[0]) * k / 4, 'lat': a[1] + (b[1] - a[1]) * k / 4} for k in range(5)]})
