@@ -57,8 +57,8 @@ Meer uitleg staat op de [Over-pagina](https://jeroenhut.github.io/rondje/over.ht
 | [Open-Meteo](https://open-meteo.com) | Weer per uur; hoogtekaart voor de heuvelzoeker; optioneel hoogte (Copernicus) | – |
 | [MET Norway](https://api.met.no) | Reserve-weerbron | – |
 | [Photon](https://photon.komoot.io) (komoot) | Adressen zoeken | – |
-| [PDOK TOP10NL](https://www.pdok.nl) | Gravel- en zandstroken in Nederland (gravelzoeker, `js/gravel.js`) | – |
-| [Overpass API](https://overpass-api.de) | Stoplichten (optioneel, experimenteel) | – |
+| [PDOK TOP10NL](https://www.pdok.nl) | Controle of stroken echt gravel zijn (gravelzoeker, `js/gravel.js`) | – |
+| [Overpass API](https://overpass-api.de) | Gravelstroken voor de gravelzoeker; stoplichten (optioneel, experimenteel) | – |
 | [Leaflet](https://leafletjs.com) | Kaart in de browser | – |
 
 ## Zelf draaien

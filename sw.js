@@ -2,7 +2,7 @@
    - Eigen bestanden: eerst netwerk (zodat je altijd de nieuwste versie krijgt), bij geen bereik uit de cache.
    - Bibliotheken en lettertypes van CDN's: uit de cache, want die veranderen niet.
    - API's (routes, weer, stoplichten, adressen) en kaarttegels: altijd live, nooit uit de cache. */
-const CACHE = 'trainingsrondje-v15';
+const CACHE = 'trainingsrondje-v16';
 const SHELL = ['./', 'index.html', 'over.html', 'css/app.css', 'assets/vstf-logo-klein.png', 'js/basis.js', 'js/routes.js', 'js/gravel.js', 'js/data.js', 'js/kenmerken.js', 'js/keuze.js', 'js/figuren.js', 'js/ui.js', 'manifest.json', 'icon.png'];
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -11,7 +11,7 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'gravel-data').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (e) => {

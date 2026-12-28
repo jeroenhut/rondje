@@ -6,7 +6,7 @@ HAREN = "{lat: 53.17, lng: 6.60}"
 def test_stroken_en_route(desktop):
     open_app(desktop)
     r = desktop.evaluate("""async () => {
-      const S = %s, list = await gravelStrips(S, 12500), t0 = performance.now(), out = [];
+      const S = %s, list = mergeStrips(await top10Strips(S, 12500)), t0 = performance.now(), out = [];
       for (const km of [30, 50, 150]) for (let v = 0; v < 2; v++) {
         const x = gravelTour(S, null, list, km * 1000, v, new Set());
         const g = x.strips.filter(s => s.k === 'g').reduce((a, s) => a + s.len, 0), s = x.strips.filter(s => s.k === 's').reduce((a, s) => a + s.len, 0);
@@ -23,6 +23,7 @@ def test_stroken_en_route(desktop):
 
 
 def test_strook_vult_onbekende_ondergrond_aan(desktop):
+    desktop.route('**/api/interpreter**', lambda x: x.abort())
     open_app(desktop)
     r = desktop.evaluate("""async () => {
       const S = %s, list = await gravelStrips(S, 5000), g = list.find(s => s.k === 'g'), z = list.find(s => s.k === 's');
@@ -55,3 +56,34 @@ def test_pdok_uit_valt_terug(desktop):
     open_app(desktop)
     search(desktop, '50 km gravel rustig')
     assert desktop.locator('.rcard').count() == 3
+
+
+def test_getrapt_zoeken_vraagt_weinig_op(desktop):
+    """OSM eerst voor het hele gebied; daarna alleen kleine controles bij het Kadaster, geen hele kaartvakjes."""
+    urls = []
+    desktop.on('request', lambda q: urls.append(q.url))
+    open_app(desktop)
+    r = desktop.evaluate("""async () => {
+      const S = %s, t0 = performance.now(), list = await gravelStrips(S, 28000), far = [];
+      const before = list.filter(s => s.k === 'u').length;
+      const tours = [0, 1, 2, 3].map(v => gravelTour(S, null, list, 100000, v, new Set()));
+      for (const t of tours) far.push(Math.max(...t.strips.map(s => haversine(stripPoint(s, .5), [S.lng, S.lat]))) / 1000);
+      const plan = performance.now() - t0;
+      const rs = await gravelRoutes(S, null, { sport: 'gravel', distanceKm: 100 }, 4, () => {});
+      return { n: list.length, before, far, est: tours.map(t => t.est / 1000), plan, ms: performance.now() - t0, paved: list.filter(s => s.k === 'p').length, checked: list.filter(s => s.checked).length, rs: rs.length };
+    }""" % HAREN)
+    print(r)
+    pdok = [u for u in urls if 'pdok' in u]
+    assert r['before'] > 100 and r['paved'] > 0 and r['rs'] == 4, r
+    assert 0 < len(pdok) <= 96 and all('limit=50' in u for u in pdok), len(pdok)
+    assert r['far'][1] > r['far'][0], r
+    assert all(85 < x < 106 for x in r['est']), r
+
+
+def test_strook_die_niet_te_rijden_is_valt_af(desktop):
+    open_app(desktop)
+    r = desktop.evaluate("""() => {
+      const s = { c: [[6.6, 53.1], [6.61, 53.1]], len: 668 };
+      return [covers({ coords: [[6.59, 53.1], [6.62, 53.1]] }, s), covers({ coords: [[6.59, 53.101], [6.62, 53.101]] }, s)];
+    }""")
+    assert r == [True, False]

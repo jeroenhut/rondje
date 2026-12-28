@@ -100,6 +100,20 @@ def handle_external(route, u):
     if 'heigit' in u and 'directions' in u:
         route.fulfill(status=200, content_type='application/json', body=json.dumps(fake_route(route.request.post_data)))
         return True
+    if 'overpass' in u and 'fine_gravel' in urllib.parse.unquote_plus(u):
+        # zelfde raster als bij PDOK: gravel met tag, veldwegen zonder tag (soms verhard volgens PDOK), en zand
+        q = urllib.parse.unquote_plus(u)
+        s, w, n, e = map(float, re.search(r'\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\)', q).groups())
+        X, Y = 0.015, 0.009; els = []
+        def way(i, a, b, tags):
+            els.append({'type': 'way', 'id': i, 'tags': dict(highway='track', **tags), 'geometry': [{'lon': a[0] + (b[0] - a[0]) * k / 4, 'lat': a[1] + (b[1] - a[1]) * k / 4} for k in range(5)]})
+        for i in range(math.floor(w / X), math.ceil(e / X)):
+            for j in range(math.floor(s / Y), math.ceil(n / Y)):
+                p = [i * X, j * Y]; h = (i + 2 * j) % 5
+                if h in (1, 3): way(len(els), p, [p[0] + X, p[1]], {'surface': 'gravel' if h == 1 else 'sand'})
+                if (3 * i + j) % 4 in (2, 3): way(len(els), p, [p[0], p[1] + Y], {})
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'elements': els}))
+        return True
     if 'overpass' in u and 'data=' in u:
         q = urllib.parse.unquote_plus(route.request.url.split('data=',1)[1])
         sb, wb, nb, eb = map(float, re.search(r'\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\)', q).groups())
