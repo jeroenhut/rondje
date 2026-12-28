@@ -113,7 +113,7 @@ const ghKey = () => Store.get('ghKey', '') || BUILTIN_GH_KEY;
 const GH_PROFILE = { run: 'foot', road: 'bike', gravel: 'bike' };   // het gratis abonnement kent alleen car, bike en foot
 // GraphHopper-teksten omzetten naar de codes die de rest van de app (van openrouteservice) gebruikt
 const GH_SURFACE = { asphalt: 3, paved: 1, concrete: 4, paving_stones: 14, sett: 5, cobblestone: 5, unhewn_cobblestone: 5, metal: 6, wood: 7,
-  unpaved: 2, compacted: 8, fine_gravel: 9, gravel: 10, pebblestone: 10, dirt: 11, ground: 12, earth: 12, mud: 12, sand: 15, grass: 17, grass_paver: 18 };
+  unpaved: 2, compacted: 8, fine_gravel: 9, gravel: 10, pebblestone: 10, shells: 9, grit: 9, chipseal: 3, dirt: 11, ground: 12, earth: 12, mud: 12, sand: 15, grass: 17, grass_paver: 18 };
 const GH_WAYTYPE = { motorway: 1, trunk: 1, primary: 1, secondary: 2, tertiary: 2, unclassified: 2, road: 2, residential: 3, living_street: 3, service: 3,
   path: 4, bridleway: 4, track: 5, cycleway: 6, footway: 7, pedestrian: 7, steps: 7 };
 const GH_SIGN = { '-3': 2, '-2': 0, '-1': 4, 0: 6, 1: 5, 2: 1, 3: 3, 4: 10, 5: 10, 6: 7, 7: 13, '-7': 12, 8: 1, '-8': 0 };
@@ -153,7 +153,7 @@ async function brouterRoute(start, sport, lengthM, seed, via, end) {
   let url = 'https://brouter.de/brouter?lonlats=' + pts.map((p) => p[0].toFixed(6) + ',' + p[1].toFixed(6)).join('|') + '&profile=' + prof + '&alternativeidx=0&format=geojson&timode=2';
   const dir = Math.round(((typeof seed === 'number' ? seed : 1) * 137.5) % 360);
   if (!p2p) url += '&engineMode=4&roundTripDistance=' + Math.round(lengthM / 5.2) + '&direction=' + dir;
-  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 25000);
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), pts.length > 12 ? 50000 : 25000);
   const res = await fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
   const txt = await res.text();
   let j; try { j = JSON.parse(txt); } catch { throw new Error('BRouter: ' + txt.slice(0, 80)); }
@@ -168,7 +168,7 @@ async function brouterRoute(start, sport, lengthM, seed, via, end) {
     const tags = m[iTags] || '', hw = (tags.match(/highway=(\w+)/) || [])[1] || '', sf = (tags.match(/surface=(\w+)/) || [])[1] || '';
     const tt = (tags.match(/tracktype=(\w+)/) || [])[1];
     let sc = GH_SURFACE[sf] ?? 0;
-    if (!sf && hw === 'track' && tt === 'grade1') sc = 1;
+    if (!sf && hw === 'track') sc = { grade1: 1, grade2: 8, grade3: 2, grade4: 12, grade5: 12 }[tt] || 0;
     if (ci > prev) { surf.push([prev, ci, sc]); way.push([prev, ci, GH_WAYTYPE[hw] ?? 0]); prev = ci; }
   }
   const steps = (p.voicehints || []).filter((v) => BR_TURN[v[1]]).map((v) => {
@@ -286,6 +286,13 @@ async function getABCandidates(start, end, t, onProgress) {
     for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (pathLen(place(shape, m)) < straight) lo = m; else hi = m; }
     return (lo + hi) / 2;
   };
+  // Gravel: ook routes van A naar B langs gravelstroken, gezocht rond het midden tussen A en B
+  let gravelJob = null;
+  if (t.sport === 'gravel') {
+    total += 4;
+    const mid = { lat: (start.lat + end.lat) / 2, lng: (start.lng + end.lng) / 2 };
+    gravelJob = gravelStrips(mid, Math.min(GRAVEL_MAX_R, Math.max(d / 2, gravelRadius(t.distanceKm)))).then((s) => s.length ? gravelRoutes(start, end, t, 4, tick) : []).then((rs) => out.push(...rs)).catch(() => {});
+  }
   const jobs = AB_SHAPES.map(async (shape, i) => {
     await new Promise((r) => setTimeout(r, i * 250));
     try {
@@ -300,7 +307,7 @@ async function getABCandidates(start, end, t, onProgress) {
     } catch (e) { out.push({ error: e.message }); }
     tick();
   });
-  await Promise.all(jobs);
+  await Promise.all([...jobs, gravelJob]);
   const ok = out.filter((r) => !r.error);
   const close = ok.filter((r) => Math.abs(r.distance / target - 1) <= 0.2);
   return close.length >= 3 ? close : ok.sort((a, b) => Math.abs(a.distance / target - 1) - Math.abs(b.distance / target - 1)).slice(0, Math.max(3, close.length));
@@ -309,11 +316,18 @@ async function getABCandidates(start, end, t, onProgress) {
 // Vraagt rondjes op bij openrouteservice en GraphHopper, plus heuvelrondjes als je veel hoogtemeters wilt.
 async function getCandidates(start, t, onProgress) {
   const target = t.distanceKm * 1000;
-  const n = t.sport === 'gravel' ? Math.max(8, prefs().candidates) : prefs().candidates; // gravel: altijd ruimer zoeken
+  // Gravel: eerst de echte gravelstroken in de buurt ophalen; daarlangs komen de meeste kandidaten
+  let nGravel = 0;
+  if (t.sport === 'gravel') {
+    onProgress(0, 0);
+    const strips = await gravelStrips(start, gravelRadius(t.distanceKm)).catch(() => []);
+    if (strips.filter((s) => s.len >= 350).length >= 3) nGravel = 6;
+  }
+  const n = nGravel ? 3 : t.sport === 'gravel' ? Math.max(8, prefs().candidates) : prefs().candidates;
   const router = routerOf();
   const wantHills = t.hills === 'hilly' || t.type === 'hills';
   const out = [];
-  let done = 0, total = n + (router === 'auto' ? 3 : 0) + (wantHills ? 4 : 0);
+  let done = 0, total = n + (router === 'auto' ? 3 : 0) + (wantHills ? 4 : 0) + nGravel;
   // Eén kandidaat: maximaal twee keer bijsturen op lengte (de routeplanner schiet er vaak naast).
   const one = async (seed, delay, prefer) => {
     await new Promise((r) => setTimeout(r, delay));
@@ -351,6 +365,7 @@ async function getCandidates(start, t, onProgress) {
     const extra = bike ? ['ors', 'gh', 'ors'] : ['gh', 'gh', 'gh'];
     jobs.push(...extra.map((pl, i) => one(100 + i + 1, 200 + i * 400, pl)));
   }
+  if (nGravel) jobs.push(gravelRoutes(start, null, t, nGravel, () => onProgress(++done, total)).then((rs) => out.push(...rs)));
   if (wantHills) jobs.push(hillWaypoints(start, target, 4).then((sets) => {
     total -= 4 - sets.length;
     return Promise.all(sets.map((via, k) => hill(via, k)));

@@ -49,6 +49,24 @@ def handle_external(route, u):
         ele = [40 + 150 * max(0, math.sin(la * 300) * math.cos(lo * 200)) for la, lo in zip(lats, lons)]
         route.fulfill(status=200, content_type='application/json', body=json.dumps({'elevation': ele}))
         return True
+    if 'api.pdok.nl' in u:
+        # wegenraster van 1 km: om en om verhard, half verhard en onverhard, plus een doodlopende gravelstrook en een voetpad
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+        w, s, e, n = map(float, q['bbox'][0].split(','))
+        fs = []
+        def weg(i, a, b, v, h='gemengd verkeer', naam=None):
+            pts = [[a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4] for k in range(5)]
+            fs.append({'type': 'Feature', 'geometry': {'type': 'LineString', 'coordinates': pts}, 'properties': {'lokaal_id': i, 'verhardingstype': v, 'hoofdverkeersgebruik': h, 'naam': naam, 'status': 'in gebruik'}})
+        X, Y = 0.015, 0.009
+        for i in range(math.floor(w / X), math.ceil(e / X) + 1):
+            for j in range(math.floor(s / Y), math.ceil(n / Y) + 1):
+                p = [i * X, j * Y]
+                weg('h%d.%d' % (i, j), p, [p[0] + X, p[1]], ['verhard', 'half verhard', 'verhard', 'onverhard', 'verhard'][(i + 2 * j) % 5])
+                weg('v%d.%d' % (i, j), p, [p[0], p[1] + Y], ['verhard', 'verhard', 'half verhard', 'verhard'][(3 * i + j) % 4])
+                weg('d%d.%d' % (i, j), p, [p[0] + X / 2, p[1] + Y / 2], 'half verhard', naam='Doodlopend')
+                weg('f%d.%d' % (i, j), p, [p[0] + X, p[1] + Y], 'half verhard', 'voetgangers')
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'type': 'FeatureCollection', 'features': fs, 'links': []}))
+        return True
     if 'brouter.de' in u:
         q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
         pts = [[float(x) for x in p.split(',')] for p in q['lonlats'][0].split('|')]

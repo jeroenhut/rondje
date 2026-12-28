@@ -10,10 +10,10 @@ const Scorers = [
   { name: 'hoogte', weight: (t) => t.hills === 'any' ? (t.type === 'hills' ? 2 : 0) : t.hills === 'hilly' ? 5 : 2, score: (r, t, all) => {
       const n = rel(all, (x) => x.ascent / (x.distance / 1000), r);
       return t.hills === 'hilly' ? n : 1 - n; } },
-  { name: 'ondergrond', weight: (t) => effSurface(t) === 'any' ? 0.5 : (t.sport === 'road' ? 3 : t.sport === 'gravel' ? 5 : 2), score: (r, t) => {
+  { name: 'ondergrond', weight: (t) => effSurface(t) === 'any' ? 0.5 : (t.sport === 'road' ? 3 : t.sport === 'gravel' ? 9 : 2), score: (r, t) => {
       const e = effSurface(t);
-      // gravel: een mix is prima, maar hoe meer onverhard hoe beter (tot ±70%)
-      if (t.sport === 'gravel') return Math.min(1, r.surface.unpaved / 0.7);
+      // gravelfiets: echt gravel telt vol, zand en gras een beetje, asfalt niet (tot ±70% van de route)
+      if (t.sport === 'gravel') return Math.min(1, (GRAVEL_W.g * r.gravelM + GRAVEL_W.s * r.softM) / (r.distance || 1) / 0.7);
       return e === 'unpaved' ? r.surface.unpaved : e === 'paved' ? r.surface.paved : 0.5;
     } },
   { name: 'herhaling', weight: (t) => prefs().avoidRepeat ? 3 : (t.type === 'long' ? 1.5 : 0.5), score: (r) => 1 - Math.min(1, r.repeatShare * 2) },
@@ -21,7 +21,7 @@ const Scorers = [
     score: (r, t, all) => r.signals ? 1 - rel(all, (x) => (x.signals ? x.signals.length : 0) / (x.distance / 1000), r) : 0.5 },
   { name: 'recht stuk', weight: (t) => t.type === 'interval' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.stretch.len, r) },
   { name: 'klim', weight: (t) => t.type === 'hills' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.climb ? x.climb.gain : 0, r) },
-  { name: 'afslagen', weight: (t) => ({ fast: 3, scenic: 0.8, quiet: 1.2 }[charOf(t)]) + (t.sport === 'run' ? 0 : 0.5),
+  { name: 'afslagen', weight: (t) => ({ fast: 3, scenic: 0.8, quiet: 1.2 }[charOf(t)]) * (t.sport === 'gravel' ? 0.3 : 1) + (t.sport === 'road' ? 0.5 : 0),
     score: (r, t, all) => 1 - rel(all, (x) => x.turnsPerKm, r) },
   { name: 'woonwijk', weight: (t) => (t.sport === 'run' ? 1 : 2.5) * (charOf(t) === 'fast' ? 1.4 : 1),
     score: (r) => 1 - Math.min(1, r.street * 2) },
@@ -83,6 +83,7 @@ function advise(r, all, t, ctx) {
     if (t.type === 'interval') (r.stretch.len >= 800 ? pros : cons).push(line);
     else if (r.stretch.len >= 2000) pros.push('Lange ononderbroken stukken (' + fmtKm(r.stretch.len) + ')');
   }
+  if (r.gravelFinder) pros.push('Gepland langs ' + r.gravelFinder + ' gravel- en zandstroken');
   if (r.hillFinder) pros.push('Gepland langs de heuvels in de buurt');
   // Klim
   if (r.climb && (t.type === 'hills' || t.hills === 'hilly') && r.climb.gain >= 8 && r.climb.grade >= 1.5)

@@ -66,18 +66,23 @@ const Enrichers = [
     const wt = new Array(r.coords.length).fill(0);
     for (const [i0, i1, v] of (r.extras.waytype && r.extras.waytype.values) || []) for (let i = i0; i < i1 && i < wt.length; i++) wt[i] = v;
     const guess = t && t.sport === 'gravel';
-    let paved = 0, unpaved = 0, unknown = 0;
+    let paved = 0, unpaved = 0, unknown = 0, gravel = 0;
     r.surfSegs = [];
     for (const [i0, i1, v] of (r.extras.surface && r.extras.surface.values) || []) {
       let k = PAVED.has(v) ? 'p' : UNPAVED.has(v) ? 'u' : 'x';
       if (k === 'x' && guess && (wt[i0] === 4 || wt[i0] === 5)) k = 'u';
+      // Echt gravel of zand/gras? Eerst OpenStreetMap; is die niet precies, dan de opgehaalde stroken.
+      let g = v === 8 || v === 9 || v === 10;
+      if (guess && (v === 0 || v === 2)) { const s = stripAt(r.coords[(i0 + Math.min(i1, r.coords.length - 1)) >> 1]); if (s) { k = 'u'; g = s === 'g'; } }
       const d = r.cum[Math.min(i1, r.cum.length - 1)] - r.cum[i0];
+      if (k === 'u' && g) gravel += d;
       if (k === 'p') paved += d; else if (k === 'u') unpaved += d; else unknown += d;
-      r.surfSegs.push({ i0, i1, k });
+      r.surfSegs.push({ i0, i1, k, g: k === 'u' && g });
     }
     const tot = paved + unpaved + unknown || 1, known = paved + unpaved;
     // Aandelen van het bekende deel; 'unknown' zegt hoeveel van de route geen ondergrond in OpenStreetMap heeft.
     r.surface = known ? { paved: paved / known, unpaved: unpaved / known, unknown: unknown / tot } : { paved: 0.5, unpaved: 0.5, unknown: 1 };
+    r.gravelM = gravel; r.softM = unpaved - gravel;
   },
 
   function elevation(r) {

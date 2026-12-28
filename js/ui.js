@@ -15,7 +15,7 @@ function initMap() {
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
   // Met een (gratis) CARTO-sleutel: CARTO Voyager / Dark Matter. Zonder sleutel: OSM, met CSS rustiger (en donker) gemaakt.
   const cartoKey = () => Store.get('cartoKey', '') || BUILTIN_CARTO_KEY;
-  const ATTR_OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', ATTR_ROUTE = ' · routes: <a href="https://brouter.de">BRouter</a>, <a href="https://openrouteservice.org">openrouteservice</a> (HeiGIT), <a href="https://www.graphhopper.com">GraphHopper</a>';
+  const ATTR_OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', ATTR_ROUTE = ' · routes: <a href="https://brouter.de">BRouter</a>, <a href="https://openrouteservice.org">openrouteservice</a> (HeiGIT), <a href="https://www.graphhopper.com">GraphHopper</a> · gravel: <a href="https://www.pdok.nl">Kadaster</a>';
   let tiles = null, cartoFailed = false;
   const setTiles = () => {
     if (tiles) map.removeLayer(tiles);
@@ -152,7 +152,7 @@ function renderForm() {
   $('#surfNote').hidden = t.sport === 'run';
   $('#surfNote').innerHTML = t.sport === 'road'
     ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21L10 3M17 21L14 3M12 5v2M12 11v2M12 17v2"/></svg><b>Ondergrond: verhard.</b> Met de racefiets zoekt Trainingsrondje alleen asfalt en klinkers.'
-    : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21c2-6 9-6 7-11S9 5 12 3" stroke-dasharray="2 3"/></svg><b>Ondergrond: liefst onverhard.</b> Met de gravelfiets krijgen rondjes met veel onverharde stukken voorrang.';
+    : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21c2-6 9-6 7-11S9 5 12 3" stroke-dasharray="2 3"/></svg><b>Ondergrond: liefst onverhard.</b> Trainingsrondje zoekt echte gravelstroken in de buurt en rijgt die aan elkaar. Zand en gras tellen een beetje mee, asfalt alleen om er te komen.';
   const showIv = t.type === 'interval';
   $('#ivBox').hidden = !showIv;
   if (showIv) {
@@ -192,9 +192,9 @@ function profileSvg(r, color, idx) {
 function surfStrip(r, color) {
   const total = r.cum[r.cum.length - 1] || 1;
   const segs = (r.surfSegs || []).map((x) => { const a = r.cum[x.i0] / total * 100, b = r.cum[Math.min(x.i1, r.cum.length - 1)] / total * 100;
-    return '<span style="left:' + a.toFixed(2) + '%;width:' + Math.max(0.3, b - a).toFixed(2) + '%;background:' + (x.k === 'p' ? color : x.k === 'u' ? 'repeating-linear-gradient(90deg,#A16207 0 4px,#FCD34D 4px 6px)' : 'var(--line)') + '"></span>'; }).join('');
+    return '<span style="left:' + a.toFixed(2) + '%;width:' + Math.max(0.3, b - a).toFixed(2) + '%;background:' + (x.k === 'p' ? color : x.k === 'u' ? (x.g ? '#A16207' : 'repeating-linear-gradient(90deg,#A16207 0 3px,#FCD34D 3px 6px)') : 'var(--line)') + '"></span>'; }).join('');
   return '<div class="sstrip" role="img" aria-label="Ondergrond langs de route: ' + Math.round(r.surface.paved * 100) + '% verhard van het bekende deel">' + segs + '</div>' +
-    '<div class="mute skey"><span><i style="background:' + color + '"></i>verhard</span><span><i style="background:#A16207"></i>onverhard</span><span><i style="background:var(--line)"></i>onbekend</span></div>';
+    '<div class="mute skey"><span><i style="background:' + color + '"></i>verhard</span><span><i style="background:#A16207"></i>gravel' + (r.gravelM > 50 ? ' ' + fmtKm(r.gravelM) : '') + '</span><span><i style="background:repeating-linear-gradient(90deg,#A16207 0 3px,#FCD34D 3px 6px)"></i>zand, gras, bospad' + (r.softM > 50 ? ' ' + fmtKm(r.softM) : '') + '</span><span><i style="background:var(--line)"></i>onbekend</span></div>';
 }
 function weatherCard(t) {
   const ctx = state.ctx || {}, w = ctx.wind;
@@ -266,7 +266,8 @@ function renderResults(fitAll) {
       '<div class="rhead"><span class="dot"></span><h3>' + nm(i) + '</h3>' +
       '<button class="ghost" data-sel="' + i + '" aria-label="Toon ' + nm(i) + ' op de kaart">Op kaart</button></div>' +
       '<div class="stats"><span><b>' + (r.distance / 1000).toFixed(1) + '</b> km</span><span><b>' + Math.round(r.ascent) + '</b> m klimmen</span>' +
-      (s.unknown >= 0.95 ? '<span class="mute">ondergrond onbekend</span>' : '<span><b>' + Math.round(s.paved * 100) + '%</b> verhard' + (s.unknown > 0.25 ? ' <span class="mute">(' + Math.round(s.unknown * 100) + '% onbekend)</span>' : '') + '</span>') +
+      (t.sport === 'gravel' && s.unknown < 0.95 ? '<span><b>' + (r.gravelM / 1000).toFixed(1).replace('.', ',') + '</b> km gravel</span>' + (r.softM > 300 ? '<span><b>' + (r.softM / 1000).toFixed(1).replace('.', ',') + '</b> km zand/gras</span>' : '') :
+       s.unknown >= 0.95 ? '<span class="mute">ondergrond onbekend</span>' : '<span><b>' + Math.round(s.paved * 100) + '%</b> verhard' + (s.unknown > 0.25 ? ' <span class="mute">(' + Math.round(s.unknown * 100) + '% onbekend)</span>' : '') + '</span>') +
       (r.signals ? '<span><b>' + r.signals.length + '</b> ' + (r.signals.length === 1 ? 'stoplicht' : 'stoplichten') + '</span>' : '') +
       '<span><b>' + r.turns + '</b> afslagen</span>' + '</div>' + windLine(r, t) +
       profileSvg(r, c, i) +
@@ -305,10 +306,10 @@ function drawRoutes(fitAll) {
     if (part.length > 1) extras.push(L.polyline(part, { color: '#FACC15', weight: 12, opacity: 0.85 }).bindTooltip(hl.label).addTo(map));
   }
   layers[state.selected].bringToFront();
-  // Bruin gestreept: onverharde stukken
+  // Goudgeel: gravel. Bruin gestippeld: zand, gras en bospad
   for (const x of (r.surfSegs || []).filter((y) => y.k === 'u')) {
     const part = r.coords.slice(x.i0, x.i1 + 1).map((c) => [c[1], c[0]]);
-    if (part.length > 1) extras.push(L.polyline(part, { color: '#92400E', weight: 4, dashArray: '3 7', opacity: 1, interactive: false }).addTo(map));
+    if (part.length > 1) extras.push(L.polyline(part, x.g ? { color: '#FBBF24', weight: 4, opacity: 1, interactive: false } : { color: '#92400E', weight: 4, dashArray: '3 7', opacity: 1, interactive: false }).addTo(map));
   }
   // Rood: kruispunten met stoplichten
   for (const s of r.signals || []) extras.push(L.circleMarker([s.p[1], s.p[0]], { radius: 6, color: '#fff', weight: 2, fillColor: '#DC2626', fillOpacity: 1 }).bindTooltip('Stoplicht na ' + fmtKm(s.d)).addTo(map));
@@ -444,7 +445,7 @@ async function go() {
   try {
     const W = ab ? 'Routes' : 'Rondjes';
     setStatus(W + ' zoeken…');
-    const prog = (n, m) => setStatus(W + ' zoeken… ' + n + ' van ' + m);
+    const prog = (n, m) => setStatus(m ? W + ' zoeken… ' + n + ' van ' + m : 'Gravelstroken in de buurt opzoeken…');
     const cands = ab ? await getABCandidates(state.start, state.end, t, prog) : await getCandidates(state.start, t, prog);
     await processCandidates(cands, t, cands.length + ' ' + W.toLowerCase() + ' bekeken, dit zijn de beste ' + Math.min(3, cands.length) + '.' +
       (isAB() && !ab ? ' A en B liggen vlak bij elkaar, dus het werden rondjes.' : ''));
