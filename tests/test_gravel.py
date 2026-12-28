@@ -6,7 +6,7 @@ HAREN = "{lat: 53.17, lng: 6.60}"
 def test_stroken_en_route(desktop):
     open_app(desktop)
     r = desktop.evaluate("""async () => {
-      const S = %s, list = mergeStrips(await top10Strips(S, 12500)), t0 = performance.now(), out = [];
+      const S = %s, list = mergeStrips(await top10Strips(gravelArea(S, null, 40))), t0 = performance.now(), out = [];
       for (const km of [30, 50, 150]) for (let v = 0; v < 2; v++) {
         const x = gravelTour(S, null, list, km * 1000, v, new Set());
         const g = x.strips.filter(s => s.k === 'g').reduce((a, s) => a + s.len, 0), s = x.strips.filter(s => s.k === 's').reduce((a, s) => a + s.len, 0);
@@ -26,7 +26,7 @@ def test_strook_vult_onbekende_ondergrond_aan(desktop):
     desktop.route('**/api/interpreter**', lambda x: x.abort())
     open_app(desktop)
     r = desktop.evaluate("""async () => {
-      const S = %s, list = await gravelStrips(S, 5000), g = list.find(s => s.k === 'g'), z = list.find(s => s.k === 's');
+      const S = %s, list = await gravelStrips(gravelArea(S, null, 16)), g = list.find(s => s.k === 'g'), z = list.find(s => s.k === 's');
       const mid = (s) => { const a = s.c[1], b = s.c[2]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
       return [stripAt(mid(g)), stripAt(mid(z)), stripAt([6.6071, 53.1702])];
     }""" % HAREN)
@@ -64,7 +64,7 @@ def test_getrapt_zoeken_vraagt_weinig_op(desktop):
     desktop.on('request', lambda q: urls.append(q.url))
     open_app(desktop)
     r = desktop.evaluate("""async () => {
-      const S = %s, t0 = performance.now(), list = await gravelStrips(S, 28000), far = [];
+      const S = %s, t0 = performance.now(), list = await gravelStrips(gravelArea(S, null, 100)), far = [];
       const before = list.filter(s => s.k === 'u').length;
       const tours = [0, 1, 2, 3].map(v => gravelTour(S, null, list, 100000, v, new Set()));
       for (const t of tours) far.push(Math.max(...t.strips.map(s => haversine(stripPoint(s, .5), [S.lng, S.lat]))) / 1000);
@@ -87,3 +87,36 @@ def test_strook_die_niet_te_rijden_is_valt_af(desktop):
       return [covers({ coords: [[6.59, 53.1], [6.62, 53.1]] }, s), covers({ coords: [[6.59, 53.101], [6.62, 53.101]] }, s)];
     }""")
     assert r == [True, False]
+
+
+def test_gebied_van_a_naar_b(desktop):
+    """Ellips om A en B: alles erin is haalbaar binnen de afstand, en A en B liggen er altijd in."""
+    open_app(desktop)
+    r = desktop.evaluate("""() => {
+      const A = {lat: 53.17, lng: 6.60}, out = [];
+      for (const [B, km] of [[{lat: 53.14, lng: 6.82}, 50], [{lat: 52.52, lng: 6.09}, 110], [{lat: 53.0, lng: 6.56}, 20]]) {
+        const g = gravelArea(A, B, km), a = [A.lng, A.lat], b = [B.lng, B.lat];
+        out.push({ km, a: g.a, b: g.b, ends: inArea(g, a) && inArea(g, b), max: Math.max(...areaRing(g).map(p => haversine(a, p) + haversine(p, b))) * 1.3 / 1000 });
+      }
+      return out;
+    }""")
+    print(r)
+    assert all(x['ends'] for x in r), r
+    assert r[0]['max'] < 51 and r[1]['a'] * r[1]['b'] <= 28000 ** 2 * 1.01, r
+
+
+def test_a_naar_b_gravel(desktop):
+    open_app(desktop)
+    r = desktop.evaluate("""async () => {
+      const A = {lat: 53.17, lng: 6.60}, B = {lat: 53.14, lng: 6.82}, g = gravelArea(A, B, 50), list = await gravelStrips(g), out = [];
+      for (let v = 0; v < 4; v++) {
+        const x = gravelTour(A, B, list, 50000, v, new Set()), side = x.strips.map(s => areaXY(g, stripPoint(s, .5))[1]);
+        out.push({ est: x.est / 1000, zij: side.reduce((p, q) => p + q, 0) / side.length / 1000, van: haversine([A.lng, A.lat], [x.via[0].lng, x.via[0].lat]), tot: haversine([B.lng, B.lat], [x.via.at(-1).lng, x.via.at(-1).lat]) });
+      }
+      const c = await getABCandidates(A, B, { sport: 'gravel', distanceKm: 50 }, () => {}), d = await getABCandidates(A, B, { sport: 'gravel', distanceKm: 10 }, () => {});
+      return { out, n: [c, d].map(l => l.filter(q => q.gravelFinder !== undefined).length) , ends: c.every(q => q.end) };
+    }""")
+    print(r)
+    assert all(42 < x['est'] < 53 for x in r['out']), r
+    assert r['out'][1]['zij'] * r['out'][3]['zij'] < 0, r
+    assert r['n'][1] > 0 and r['ends'], r

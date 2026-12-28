@@ -83,7 +83,7 @@ function advise(r, all, t, ctx) {
     if (t.type === 'interval') (r.stretch.len >= 800 ? pros : cons).push(line);
     else if (r.stretch.len >= 2000) pros.push('Lange ononderbroken stukken (' + fmtKm(r.stretch.len) + ')');
   }
-  if (r.gravelFinder) pros.push('Gepland langs ' + r.gravelFinder + ' gravel- en zandstroken' + (r.farthest ? ', tot ' + Math.round(r.farthest / 1000) + ' km van de start' : ''));
+  if (r.gravelFinder) pros.push('Gepland langs ' + r.gravelFinder + ' gravel- en zandstroken' + (r.farthest ? ', tot ' + Math.round(r.farthest / 1000) + (r.end ? ' km naast de directe lijn' : ' km van de start') : ''));
   if (r.hillFinder) pros.push('Gepland langs de heuvels in de buurt');
   // Klim
   if (r.climb && (t.type === 'hills' || t.hills === 'hilly') && r.climb.gain >= 8 && r.climb.grade >= 1.5)

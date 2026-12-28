@@ -268,13 +268,23 @@ async function getABCandidates(start, end, t, onProgress) {
   const direct = await planOne(start, t.sport, d, 'ab0', null, undefined, end);
   tick();
   const out = [direct];
+  // Gravel: stroken zoeken in het hele gebied tussen A en B dat binnen de afstand haalbaar is. Vraag je minder kilometers
+  // dan de directe route, dan mag er toch 15% bij, anders is er geen ruimte om een strook mee te pakken.
+  let nGravel = 0; const tg = Object.assign({}, t, { distanceKm: Math.max(t.distanceKm, direct.distance * 1.15 / 1000) });
+  if (t.sport === 'gravel') {
+    const strips = await gravelStrips(gravelArea(start, end, tg.distanceKm)).catch(() => []);
+    if (strips.filter((s) => s.len >= 350).length >= 3) nGravel = 6;
+  }
+  const gravelJob = () => nGravel ? gravelRoutes(start, end, tg, nGravel, tick).then((rs) => out.push(...rs)) : null;
   if (target <= direct.distance * 1.1) {
     // Niet (veel) verder dan direct: twee kleine varianten met een lichte boog
-    total = 3;
+    total = 3 + nGravel;
+    const gj = gravelJob();
     for (const side of [1, -1]) {
       try { const k = 0.18, p = [[0.5, side]]; out.push(await planOne(start, t.sport, target, 'ab' + side, p.map(([f, s]) => toLL(ux * d * f + vx * d * k * s, uy * d * f + vy * d * k * s)), undefined, end)); } catch {}
       tick();
     }
+    await gj;
     return out;
   }
   const rf0 = Math.max(1.05, Math.min(1.8, direct.distance / d));   // hoeveel langer de weg is dan hemelsbreed
@@ -286,14 +296,9 @@ async function getABCandidates(start, end, t, onProgress) {
     for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (pathLen(place(shape, m)) < straight) lo = m; else hi = m; }
     return (lo + hi) / 2;
   };
-  // Gravel: ook routes van A naar B langs gravelstroken, gezocht rond het midden tussen A en B
-  let gravelJob = null;
-  if (t.sport === 'gravel') {
-    total += 4;
-    const mid = { lat: (start.lat + end.lat) / 2, lng: (start.lng + end.lng) / 2 };
-    gravelJob = gravelStrips(mid, Math.min(GRAVEL_MAX_R, Math.max(d / 2, gravelRadius(t.distanceKm)))).then((s) => s.length ? gravelRoutes(start, end, t, 4, tick) : []).then((rs) => out.push(...rs)).catch(() => {});
-  }
-  const jobs = AB_SHAPES.map(async (shape, i) => {
+  const shapes = nGravel ? AB_SHAPES.slice(0, 2) : AB_SHAPES;       // genoeg gravelroutes: dan zijn twee gewone bogen ter vergelijking genoeg
+  total = 1 + shapes.length + nGravel;
+  const jobs = shapes.map(async (shape, i) => {
     await new Promise((r) => setTimeout(r, i * 250));
     try {
       let rf = rf0, k = widthFor(shape, target / rf);
@@ -307,7 +312,7 @@ async function getABCandidates(start, end, t, onProgress) {
     } catch (e) { out.push({ error: e.message }); }
     tick();
   });
-  await Promise.all([...jobs, gravelJob]);
+  await Promise.all([...jobs, gravelJob()]);
   const ok = out.filter((r) => !r.error);
   const close = ok.filter((r) => Math.abs(r.distance / target - 1) <= 0.2);
   return close.length >= 3 ? close : ok.sort((a, b) => Math.abs(a.distance / target - 1) - Math.abs(b.distance / target - 1)).slice(0, Math.max(3, close.length));
@@ -320,7 +325,7 @@ async function getCandidates(start, t, onProgress) {
   let nGravel = 0;
   if (t.sport === 'gravel') {
     onProgress(0, 0);
-    const strips = await gravelStrips(start, gravelRadius(t.distanceKm)).catch(() => []);
+    const strips = await gravelStrips(gravelArea(start, null, t.distanceKm)).catch(() => []);
     if (strips.filter((s) => s.len >= 350).length >= 3) nGravel = 6;
   }
   const n = nGravel ? 3 : t.sport === 'gravel' ? Math.max(8, prefs().candidates) : prefs().candidates;

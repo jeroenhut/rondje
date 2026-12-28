@@ -103,7 +103,8 @@ def handle_external(route, u):
     if 'overpass' in u and 'fine_gravel' in urllib.parse.unquote_plus(u):
         # zelfde raster als bij PDOK: gravel met tag, veldwegen zonder tag (soms verhard volgens PDOK), en zand
         q = urllib.parse.unquote_plus(u)
-        s, w, n, e = map(float, re.search(r'\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\)', q).groups())
+        ring = list(map(float, re.search(r'poly:"([^"]+)"', q).group(1).split()))
+        s, n, w, e = min(ring[::2]), max(ring[::2]), min(ring[1::2]), max(ring[1::2])
         X, Y = 0.015, 0.009; els = []
         def way(i, a, b, tags):
             els.append({'type': 'way', 'id': i, 'tags': dict(highway='track', **tags), 'geometry': [{'lon': a[0] + (b[0] - a[0]) * k / 4, 'lat': a[1] + (b[1] - a[1]) * k / 4} for k in range(5)]})
