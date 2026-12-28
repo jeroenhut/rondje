@@ -4,6 +4,7 @@
    2. Daaruit worden routes geregen. Stroken met een onzekere ondergrond die in zo'n route zitten, worden stuk voor stuk
       nagekeken in de TOP10NL-kaart van het Kadaster (alleen in Nederland), waarna de routes opnieuw worden gelegd.
    3. De routeplanner maakt er een echte route van. Stroken die hij niet kan rijden vallen af, en zo nodig gaat het nog eens.
+   Voor de racefiets werkt het net zo, maar dan met lange, rustige asfaltwegen en fietsroutes (zie STRIP.road); stap 2 is daar niet nodig.
    Werkt Overpass niet, dan komen de stroken in Nederland rechtstreeks uit TOP10NL, in een kleiner gebied.
    Licentie: GPL-3.0-or-later. Alle bestanden delen één globale scope en worden in vaste volgorde geladen (zie index.html). */
 
@@ -100,16 +101,52 @@ function osmKind(t) {
   if (OSM_SOFT.test(t.surface || '') || /grade[45]/.test(t.tracktype || '')) return 's';
   return 'u';
 }
-async function osmStrips(g) {
-  const poly = (x) => '(poly:"' + areaRing(x).map((p) => p[1].toFixed(3) + ' ' + p[0].toFixed(3)).join(' ') + '")';
-  const may = '["access"!~"^(private|no)$"]["bicycle"!~"^(no|use_sidepath)$"](if:length()>80)';
-  // Gravel en onbekende veldwegen in het hele gebied; zand en gras tellen minder en zijn er veel, dus alleen dichterbij
-  const q = '[out:json][timeout:25];(' +
-    'way["highway"~"^(track|unclassified|service|cycleway|path|residential|tertiary)$"]["surface"~"^(compacted|fine_gravel|gravel|pebblestone|shells|grit)$"]' + may + poly(g) + ';' +
-    'way["highway"~"^(track|unclassified|service)$"]["surface"="unpaved"]' + may + poly(g) + ';' +
-    'way["highway"="track"][!"surface"]["tracktype"!~"^grade[145]$"]' + may + poly(g) + ';' +
-    'way["highway"="track"]["surface"~"^(dirt|ground|sand|grass|earth)$"]' + may + poly(Object.assign({}, g, g.a === g.b ? { a: Math.min(g.a, 10000), b: Math.min(g.b, 10000) } : { b: Math.min(g.b, 6000) })) + ';);out tags geom qt;';
-  const ck = 'https://gravel.local/' + encodeURIComponent(poly(g));
+// Racefiets: soort weg en kwaliteit. 't' = doorgaande lokale weg, 'q' = rustige weg, 'c' = fietspad of fietsstraat.
+function roadKind(t) { return t.highway === 'cycleway' || t.bicycle_road === 'yes' || t.cyclestreet === 'yes' ? 'c' : t.highway === 'tertiary' ? 't' : 'q'; }
+function roadQuality(t) {
+  const v = parseInt(t.maxspeed, 10); let q = 1;
+  if (t.highway !== 'cycleway') q = v <= 30 ? 0.45 : v <= 50 ? 0.7 : v >= 70 ? 0.6 : !v && t.lit === 'yes' ? 0.75 : 1;   // bebouwde kom of juist druk en snel: minder fijn
+  if (!t.surface) q *= 0.85;
+  return q * (/^(excellent|good)$/.test(t.smoothness || '') ? 1.1 : t.smoothness === 'intermediate' ? 0.9 : 1);
+}
+// Hoe fijn elke soort is, hangt af van de gekozen soort route
+const ROAD_W = { fast: { t: 1, q: 0.9, c: 0.65 }, scenic: { t: 0.6, q: 1, c: 0.9 }, quiet: { t: 0.4, q: 1, c: 1 } };
+
+// Alles waarin gravel en racefiets verschillen
+const STRIP = {
+  gravel: {
+    min: 350, merge: 5000, maxN: (L) => Math.max(6, Math.min(70, Math.round(L / 2200))),
+    w: (s) => GRAVEL_W[s.k], part: (t) => ({ k: osmKind(t), q: 1 }),
+    query(poly, g) {
+      const may = '["access"!~"^(private|no)$"]["bicycle"!~"^(no|use_sidepath)$"](if:length()>80)';
+      // Gravel en onbekende veldwegen in het hele gebied; zand en gras tellen minder en zijn er veel, dus alleen dichterbij
+      return 'way["highway"~"^(track|unclassified|service|cycleway|path|residential|tertiary)$"]["surface"~"^(compacted|fine_gravel|gravel|pebblestone|shells|grit)$"]' + may + poly(g) + ';' +
+        'way["highway"~"^(track|unclassified|service)$"]["surface"="unpaved"]' + may + poly(g) + ';' +
+        'way["highway"="track"][!"surface"]["tracktype"!~"^grade[145]$"]' + may + poly(g) + ';' +
+        'way["highway"="track"]["surface"~"^(dirt|ground|sand|grass|earth)$"]' + may + poly(Object.assign({}, g, g.a === g.b ? { a: Math.min(g.a, 10000), b: Math.min(g.b, 10000) } : { b: Math.min(g.b, 6000) })) + ';';
+    }
+  },
+  road: {
+    min: 800, merge: 8000, maxN: (L) => Math.max(4, Math.min(24, Math.round(L / 5000))),
+    // Lange stukken zijn het fijnst: daar kun je doorrijden
+    w: (s, t) => ROAD_W[charOf(t)][s.k] * s.q * Math.min(1.4, 0.6 + s.len / 5000), part: (t) => ({ k: roadKind(t), q: roadQuality(t) }),
+    query(poly, g) {
+      const big = g.a * g.b > 15000 ** 2, may = (L) => '["access"!~"^(private|no)$"]["bicycle"!~"^(no|use_sidepath)$"]["smoothness"!~"^(bad|very_bad|horrible|very_horrible|impassable)$"](if:length()>' + L + ')' + poly(g) + ';';
+      return 'way["highway"~"^(unclassified|tertiary)$"]["surface"~"^(asphalt|concrete|chipseal)$"]' + may(big ? 500 : 350) +
+        'way["highway"="cycleway"]["surface"~"^(asphalt|concrete)$"]' + may(big ? 700 : 450) +
+        'way["highway"~"^(service|track|residential)$"]["surface"~"^(asphalt|concrete)$"]' + may(big ? 900 : 700) +
+        'way["highway"~"^(unclassified|tertiary)$"][!"surface"]' + may(big ? 900 : 600);
+    },
+    // Los en klein verzoek: welke wegen horen bij een regionale of landelijke fietsroute (in Nederland o.a. de knooppunten)?
+    routes: (poly, g) => '[out:json][timeout:15];rel["type"="route"]["route"="bicycle"]["network"~"^(icn|ncn|rcn)$"]' + poly(g) + '->.r;' +
+      'way(r.r)["highway"~"^(unclassified|tertiary|cycleway|service|track|residential)$"](if:length()>350)' + poly(g) + ';out ids;'
+  }
+};
+const stripKey = (t) => t && t.sport === 'road' ? 'road' : 'gravel';
+async function osmStrips(g, key = 'gravel') {
+  const poly = (x) => '(poly:"' + areaRing(x).map((p) => p[1].toFixed(3) + ' ' + p[0].toFixed(3)).join(' ') + '")', mode = STRIP[key];
+  const q = '[out:json][timeout:25];(' + mode.query(poly, g) + ');out tags geom qt;';
+  const ck = 'https://gravel.local/' + (key === 'gravel' ? '' : key + '/') + encodeURIComponent(poly(g));
   const cache = window.caches ? await caches.open('gravel-data').catch(() => null) : null;
   const hit = cache && await cache.match(ck).then((r) => r && r.json()).catch(() => null);
   if (hit && Date.now() - hit.t < 60 * 864e5) return hit.s;
@@ -121,12 +158,18 @@ async function osmStrips(g) {
     const j = await res.json(); if (!Array.isArray(j.elements) || !j.elements.length) throw new Error('Overpass gaf geen data');
     return j.elements;
   };
-  let els;
-  try { els = await Promise.any([ask('https://overpass-api.de/api/interpreter', 0), ask('https://overpass.private.coffee/api/interpreter', 4000)]); }
+  // Fietsroutes zijn een extraatje: lukt dat verzoek niet, dan gaat het zoeken gewoon door
+  const onRoute = mode.routes ? fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(mode.routes(poly, g)), { signal: ctrl.signal })
+    .then((x) => x.json()).then((j) => new Set(j.elements.map((e) => e.id))).catch(() => null) : null;
+  let els, ids = null;
+  try { els = await Promise.any([ask('https://overpass-api.de/api/interpreter', 0), ask('https://overpass.private.coffee/api/interpreter', 4000)]);
+    if (onRoute) ids = await Promise.race([onRoute, new Promise((r) => setTimeout(() => r(null), 3000))]); }
   finally { clearTimeout(timer); ctrl.abort(); }
-  const s = els.filter((e) => e.geometry && e.geometry.length > 1).map((e) => ({
-    id: 'o' + e.id, k: osmKind(e.tags || {}), n: (e.tags || {}).name || '', c: e.geometry.map((p) => [+p.lon.toFixed(5), +p.lat.toFixed(5)]), a: 0, b: 0 }));
-  if (cache) cache.put(ck, new Response(JSON.stringify({ t: Date.now(), s }))).catch(() => {});
+  const s = els.filter((e) => e.geometry && e.geometry.length > 1).map((e) => {
+    const { k, q: qual } = mode.part(e.tags || {});
+    return { id: 'o' + e.id, k, q: +(qual * (ids && ids.has(e.id) ? 1.3 : 1)).toFixed(2), n: (e.tags || {}).name || '', c: e.geometry.map((p) => [+p.lon.toFixed(5), +p.lat.toFixed(5)]), a: 0, b: 0 };
+  });
+  if (cache) cache.put(ck, new Response(JSON.stringify({ t: Date.now() - (mode.routes && !ids ? 57 * 864e5 : 0), s }))).catch(() => {});
   return s;
 }
 
@@ -173,7 +216,7 @@ function mergeStrips(parts, maxLen = 5000) {
   const order = parts.map((_, i) => i).sort((a, b) => parts[b].len - parts[a].len);
   for (const i of order) {
     if (used.has(i)) continue; used.add(i);
-    let { c, a, b, n } = parts[i], L = parts[i].len; const k = parts[i].k;
+    let { c, a, b, n } = parts[i], L = parts[i].len, Q = L * (parts[i].q || 1); const k = parts[i].k;
     for (let side = 0; side < 2; side++) {            // eerst aan het eind verlengen, dan omkeren en aan het begin
       while (L < maxLen) {
         const e = c[c.length - 1], dir = bearing(c[c.length - 2], e); let best = null, bd = 60;
@@ -186,32 +229,33 @@ function mergeStrips(parts, maxLen = 5000) {
         }
         if (!best) break;
         const p = parts[best.q]; used.add(best.q);
-        c = c.concat((best.fwd ? p.c : p.c.slice().reverse()).slice(1)); b = best.fwd ? p.b : p.a; L += p.len; n = n || p.n;
+        c = c.concat((best.fwd ? p.c : p.c.slice().reverse()).slice(1)); b = best.fwd ? p.b : p.a; L += p.len; Q += p.len * (p.q || 1); n = n || p.n;
       }
       c = c.slice().reverse(); [a, b] = [b, a];
     }
-    out.push({ k, c, n, len: L, a, b });
+    out.push({ k, c, n, len: L, q: Q / (L || 1), a, b });
   }
   return out;
 }
 
 // Alle stroken in de buurt; het resultaat blijft bewaard voor een volgende zoekactie op dezelfde plek.
-let gravelMem = null;
-async function gravelStrips(g) {
-  const m = gravelMem && gravelMem.want;
-  if (m && Math.abs(m.a - g.a) < 1500 && Math.abs(m.b - g.b) < 1500 && Math.abs(m.th - g.th) < 0.05 && haversine([m.lng, m.lat], [g.lng, g.lat]) < 300) return gravelMem.list;
-  let parts = await osmStrips(g).catch(() => []);
-  if (parts.length < 10 && inNL(g)) {
+const stripMem = {};                                   // per soort: { want, list, grid }
+async function gravelStrips(g, key = 'gravel') {
+  const m = stripMem[key] && stripMem[key].want;
+  if (m && Math.abs(m.a - g.a) < 1500 && Math.abs(m.b - g.b) < 1500 && Math.abs(m.th - g.th) < 0.05 && haversine([m.lng, m.lat], [g.lng, g.lat]) < 300) return stripMem[key].list;
+  let parts = await osmStrips(g, key).catch(() => []);
+  if (key === 'gravel' && parts.length < 10 && inNL(g)) {
     const small = g.a === g.b ? Object.assign({}, g, { a: Math.min(g.a, TOP10_MAX_R), b: Math.min(g.b, TOP10_MAX_R) }) : g;
     parts = await top10Strips(small).catch(() => parts);
   }
-  const list = mergeStrips(parts);
-  if (list.length) gravelMem = { want: g, list, grid: null };
+  const list = mergeStrips(parts, STRIP[key].merge);
+  if (list.length) stripMem[key] = { want: g, list, grid: null };
   return list;
 }
+const enoughStrips = (list, key) => list.filter((s) => s.len >= STRIP[key].min).length >= (key === 'road' ? 6 : 3);
 // Soort strook op een punt van de route ('g', 's' of ''), voor wegen waar OpenStreetMap geen precieze ondergrond heeft
 function stripAt(p) {
-  if (!gravelMem) return '';
+  const gravelMem = stripMem.gravel; if (!gravelMem) return '';
   const S = 2000, cell = (x, y) => Math.floor(x * S * 0.6) + ':' + Math.floor(y * S);
   if (!gravelMem.grid) {
     const g = gravelMem.grid = new Map();
@@ -234,19 +278,21 @@ function stripAt(p) {
 // 'variant' geeft elke route een andere voorkeursrichting; 'taken' maakt stroken uit eerdere routes minder aantrekkelijk.
 // Even varianten blijven compact, oneven varianten zoeken het verder weg: bij een rondje ver van de start,
 // van A naar B ver opzij van de directe lijn (afwisselend links en rechts).
-function gravelTour(start, end, strips, budget, variant, taken) {
+// Racefiets (t.sport 'road'): minder en langere stroken, altijd ruim om je heen, en nooit twee wegen vlak naast elkaar.
+function gravelTour(start, end, strips, budget, variant, taken, t) {
+  const key = stripKey(t), mode = STRIP[key], road = key === 'road';
   const kx = 111320 * Math.cos(start.lat * Math.PI / 180), ky = 110540, ROAD = 1.3;      // weg is ±1,3× zo lang als hemelsbreed
   const xy = (p) => [(p[0] - start.lng) * kx, (p[1] - start.lat) * ky], D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * ROAD;
   const S = [0, 0], E = end ? xy([end.lng, end.lat]) : S, 
     // Voorkeursrichting: met wind rond de gewenste kant, anders goed verdeeld (gulden hoek)
     dir = planWind != null && !end ? (90 - planWind + SPREAD[variant % SPREAD.length]) * Math.PI / 180 : variant * 2.399;
-  const far = variant % 2, g = gravelArea(start, end, budget / 1000), side = variant % 4 < 2 ? 1 : -1;
-  let pool = strips.filter((s) => s.len >= 350 && !s.a && !s.b && !s.bad && GRAVEL_W[s.k]).map((s) => {
+  const far = road || variant % 2, g = gravelArea(start, end, budget / 1000), side = variant % 4 < 2 ? 1 : -1;
+  let pool = strips.filter((s) => s.len >= mode.min && !s.a && !s.b && !s.bad && mode.w(s, t)).map((s) => {
     const A = xy(s.c[0]), B = xy(s.c[s.c.length - 1]), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
     const across = end ? areaXY(g, [start.lng + mx / kx, start.lat + my / ky])[1] / g.b : 0;
     const lean = end ? Math.max(-1, Math.min(1, across * side)) : Math.cos(Math.atan2(my, mx) - dir), out = Math.min(1, end ? Math.abs(across) : Math.hypot(mx, my) / g.a);
     return { s, A, B, cell: Math.floor(mx / 2000) + ':' + Math.floor(my / 2000),
-      w: GRAVEL_W[s.k] * s.len * (1 + (far ? 0.8 : 0.4) * lean) * (far ? 0.4 + 1.6 * out : 1) * (taken.has(s) ? 0.35 : 1) };
+      w: mode.w(s, t) * s.len * (1 + (far ? 0.8 : 0.4) * lean) * (far ? 0.4 + 1.6 * out : 1) * (taken.has(s) ? 0.35 : 1) };
   }).filter((q) => D(S, q.A) + q.s.len + D(q.B, E) < budget);
   // Per vakje van 2 km alleen de beste stroken houden: scheelt rekenwerk en houdt de keuze gespreid
   const cells = new Map();
@@ -254,14 +300,16 @@ function gravelTour(start, end, strips, budget, variant, taken) {
   let tour = [];                                      // { q, rev }
   const inn = (x) => x.rev ? x.q.B : x.q.A, outt = (x) => x.rev ? x.q.A : x.q.B;
   const total = (T) => { let L = 0, p = S; for (const x of T) { L += D(p, inn(x)) + x.q.s.len; p = outt(x); } return L + D(p, E); };
-  const maxN = Math.max(6, Math.min(70, Math.round(budget / 2200)));
+  const maxN = mode.maxN(budget), blocked = new Set();
+  // Een fietspad naast een weg telt als dezelfde weg: anders rijd je heen over de een en terug over de ander
+  const block = (x) => { if (!road) return; const m = stripPoint(x.s, 0.5); for (const q of pool) if (q !== x && !blocked.has(q) && (lineDist(stripPoint(q.s, 0.5), x.s.c) < 300 || lineDist(m, q.s.c) < 300)) blocked.add(q); };
   const fill = () => {
     let L = total(tour);
     while (tour.length < maxN && L < budget * 0.97) {
       // Aantal stroken is begrensd: zijn er weinig plekken over en nog veel kilometers, dan mag een strook verder weg liggen
       let best = null, bs = 0; const share = 0.9 * (budget - L) / (maxN - tour.length);
       for (const q of pool) {
-        if (tour.some((x) => x.q === q)) continue;
+        if (blocked.has(q) || tour.some((x) => x.q === q)) continue;
         for (let i = 0; i <= tour.length; i++) {
           const p = i ? outt(tour[i - 1]) : S, n = i < tour.length ? inn(tour[i]) : E, base = D(p, n);
           for (const rev of [false, true]) {
@@ -273,7 +321,7 @@ function gravelTour(start, end, strips, budget, variant, taken) {
         }
       }
       if (!best) break;
-      tour.splice(best.i, 0, { q: best.q, rev: best.rev }); L = total(tour);
+      tour.splice(best.i, 0, { q: best.q, rev: best.rev }); block(best.q); L = total(tour);
     }
   };
   const untangle = () => {                             // kruisingen eruit: een deel van de volgorde omdraaien als dat korter is
@@ -292,7 +340,7 @@ function gravelTour(start, end, strips, budget, variant, taken) {
   const via = [];
   for (const x of tour) {
     const c = x.rev ? x.q.s.c.slice().reverse() : x.q.s.c, L = x.q.s.len, inset = Math.min(60, L * 0.15);
-    for (const want of tour.length > 24 && L < 1200 ? [L / 2] : [inset, L - inset]) {
+    for (const want of road ? (L < 2500 ? [L / 2] : [L / 4, L * 3 / 4]) : tour.length > 24 && L < 1200 ? [L / 2] : [inset, L - inset]) {
       let acc = 0, i = 1; for (; i < c.length - 1; i++) { const d = haversine(c[i - 1], c[i]); if (acc + d >= want) break; acc += d; }
       const f = Math.max(0, Math.min(1, (want - acc) / (haversine(c[i - 1], c[i]) || 1)));
       via.push({ lat: +(c[i - 1][1] + (c[i][1] - c[i - 1][1]) * f).toFixed(5), lng: +(c[i - 1][0] + (c[i][0] - c[i - 1][0]) * f).toFixed(5) });
@@ -313,16 +361,16 @@ function covers(r, s) {
 }
 // Gravelroutes plannen: stroken kiezen, onzekere stroken nakijken, echte route opvragen en de lengte zo nodig bijstellen
 async function gravelRoutes(start, end, t, count, onDone) {
-  const target = t.distanceKm * 1000, list = gravelMem ? gravelMem.list : [], out = [];
+  const key = stripKey(t), mode = STRIP[key], mem = stripMem[key], target = t.distanceKm * 1000, list = mem ? mem.list : [], out = [];
   const prefer = routerOf() === 'ors' ? 'ors' : 'brouter';     // GraphHopper staat gratis maar vijf punten toe
   const planAll = () => {
     const taken = new Set();
-    return Array.from({ length: count }, (_, k) => { const x = gravelTour(start, end, list, target, k, taken); if (x) x.strips.forEach((s) => taken.add(s)); return x; });
+    return Array.from({ length: count }, (_, k) => { const x = gravelTour(start, end, list, target, k, taken, t); if (x) x.strips.forEach((s) => taken.add(s)); return x; });
   };
   let tours = planAll();
   for (let n = 0; n < 2; n++) {
     if (!await checkStrips([...new Set(tours.flatMap((x) => x ? x.strips : []))])) break;
-    gravelMem.grid = null; tours = planAll();
+    mem.grid = null; tours = planAll();
   }
   await Promise.all(tours.map(async (first, k) => {
     let best = null, bestS = -1, budget = target;
@@ -330,19 +378,20 @@ async function gravelRoutes(start, end, t, count, onDone) {
     await new Promise((r) => setTimeout(r, k * 500));
     for (let n = 0, tour = first; tour && n < 3; n++) {
       try {
-        const r = await planOne(start, t.sport, target, 'g' + (k + 1), tour.via, prefer, end);
+        const r = await planOne(start, t.sport, target, (key === 'road' ? 'f' : 'g') + (k + 1), tour.via, prefer, end);
         const done = tour.strips.filter((s) => covers(r, s)), off = Math.abs(r.distance / target - 1);
         tour.strips.forEach((s) => { if (!done.includes(s)) s.bad = true; });
-        r.gravelFinder = done.length;
+        r[key === 'road' ? 'roadFinder' : 'gravelFinder'] = done.length;
+        r.stripM = done.reduce((a, s) => a + s.len, 0);
         const g = end ? gravelArea(start, end, t.distanceKm) : null;     // van A naar B: hoe ver opzij van de directe lijn
         r.farthest = Math.max(...r.coords.map((c) => g ? Math.abs(areaXY(g, c)[1]) : haversine(c, [start.lng, start.lat])));
         // Beste poging: goede lengte én veel strook
-        const sc = done.reduce((a, s) => a + GRAVEL_W[s.k] * s.len, 0) / target - 3 * Math.max(0, off - 0.05);
+        const sc = done.reduce((a, s) => a + mode.w(s, t) * s.len, 0) / target - 3 * Math.max(0, off - 0.05);
         if (!best || sc > bestS) { best = r; bestS = sc; }
         if (off <= 0.08 && done.length >= tour.strips.length * 0.85) break;
         budget *= Math.max(0.6, Math.min(1.5, target / r.distance));
       } catch { break; }
-      tour = gravelTour(start, end, list, budget, k, others);
+      tour = gravelTour(start, end, list, budget, k, others, t);
     }
     if (best) out.push(best);
     onDone(best);

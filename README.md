@@ -58,7 +58,7 @@ Meer uitleg staat op de [Over-pagina](https://jeroenhut.github.io/rondje/over.ht
 | [MET Norway](https://api.met.no) | Reserve-weerbron | – |
 | [Photon](https://photon.komoot.io) (komoot) | Adressen zoeken | – |
 | [PDOK TOP10NL](https://www.pdok.nl) | Controle of stroken echt gravel zijn (gravelzoeker, `js/gravel.js`) | – |
-| [Overpass API](https://overpass-api.de) | Gravelstroken voor de gravelzoeker; stoplichten (optioneel, experimenteel) | – |
+| [Overpass API](https://overpass-api.de) | Gravelstroken en rustige racefietswegen (`js/gravel.js`); stoplichten (optioneel, experimenteel) | – |
 | [Leaflet](https://leafletjs.com) | Kaart in de browser | – |
 
 ## Zelf draaien

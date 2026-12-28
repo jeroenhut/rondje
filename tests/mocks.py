@@ -100,6 +100,25 @@ def handle_external(route, u):
     if 'heigit' in u and 'directions' in u:
         route.fulfill(status=200, content_type='application/json', body=json.dumps(fake_route(route.request.post_data)))
         return True
+    if 'overpass' in u and 'chipseal' in urllib.parse.unquote_plus(u):
+        # racefiets: wegenraster van 3 km; elke tertiary heeft een fietspad op 20 m ernaast; dorpswegen met 30 km/u
+        q = urllib.parse.unquote_plus(u)
+        ring = list(map(float, re.search(r'poly:"([^"]+)"', q).group(1).split()))
+        s, n, w, e = min(ring[::2]), max(ring[::2]), min(ring[1::2]), max(ring[1::2])
+        X, Y = 0.045, 0.027; els = []
+        def rd(a, b, **tags):
+            els.append({'type': 'way', 'id': len(els), 'tags': dict(surface='asphalt', **tags), 'geometry': [{'lon': a[0] + (b[0] - a[0]) * k / 4, 'lat': a[1] + (b[1] - a[1]) * k / 4} for k in range(5)]})
+        for i in range(math.floor(w / X), math.ceil(e / X)):
+            for j in range(math.floor(s / Y), math.ceil(n / Y)):
+                p = [i * X, j * Y]
+                if (i + j) % 2:
+                    rd(p, [p[0] + X, p[1]], highway='tertiary', maxspeed='60'); rd([p[0], p[1] + 0.0002], [p[0] + X, p[1] + 0.0002], highway='cycleway')
+                rd(p, [p[0], p[1] + Y], highway='unclassified', maxspeed='30' if (i + 2 * j) % 3 == 0 else '60')
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'elements': els}))
+        return True
+    if 'overpass' in u and 'out ids' in urllib.parse.unquote_plus(u):
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'elements': [{'type': 'way', 'id': k} for k in range(0, 400, 7)]}))
+        return True
     if 'overpass' in u and 'fine_gravel' in urllib.parse.unquote_plus(u):
         # zelfde raster als bij PDOK: gravel met tag, veldwegen zonder tag (soms verhard volgens PDOK), en zand
         q = urllib.parse.unquote_plus(u)

@@ -154,6 +154,8 @@ const Enrichers = [
     for (let i = 1; i < cuts.length; i++) if (cuts[i] - cuts[i - 1] > best.len) best = { from: cuts[i - 1], to: cuts[i], len: cuts[i] - cuts[i - 1] };
     r.stretch = best;
     r.segments = cuts.slice(1).map((c, i) => ({ from: cuts[i], to: c })).filter((x) => x.to - x.from > 50);
+    // Doorrijden: welk deel ligt op stukken van minstens 1,5 km zonder scherpe bocht (of stoplicht)?
+    r.flow = r.segments.reduce((a, x) => a + (x.to - x.from >= 1500 ? x.to - x.from : 0), 0) / (r.distance || 1);
   },
   function longestClimb(r) {
     // Grootste aaneengesloten klim (kleine dipjes tot 3 m mogen).

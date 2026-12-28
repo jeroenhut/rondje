@@ -20,6 +20,7 @@ const Scorers = [
   { name: 'stoplichten', weight: (t) => ({ interval: 3, easy: 1, long: 0.8, hills: 1 }[t.type]) * (t.sport === 'run' ? 1 : 1.3),
     score: (r, t, all) => r.signals ? 1 - rel(all, (x) => (x.signals ? x.signals.length : 0) / (x.distance / 1000), r) : 0.5 },
   { name: 'recht stuk', weight: (t) => t.type === 'interval' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.stretch.len, r) },
+  { name: 'doorrijden', weight: (t) => t.sport === 'road' ? (charOf(t) === 'fast' ? 3.5 : 2.5) : 0, score: (r, t, all) => rel(all, (x) => x.flow || 0, r) },
   { name: 'klim', weight: (t) => t.type === 'hills' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.climb ? x.climb.gain : 0, r) },
   { name: 'afslagen', weight: (t) => ({ fast: 3, scenic: 0.8, quiet: 1.2 }[charOf(t)]) * (t.sport === 'gravel' ? 0.3 : 1) + (t.sport === 'road' ? 0.5 : 0),
     score: (r, t, all) => 1 - rel(all, (x) => x.turnsPerKm, r) },
@@ -88,6 +89,8 @@ function advise(r, all, t, ctx) {
     if (t.type === 'interval') (r.stretch.len >= 800 ? pros : cons).push(line);
     else if (r.stretch.len >= 2000) pros.push('Lange ononderbroken stukken (' + fmtKm(r.stretch.len) + ')');
   }
+  if (r.roadFinder) pros.push('Gepland langs ' + r.roadFinder + ' rustige of doorgaande wegen (' + Math.round(r.stripM / 1000) + ' km)');
+  if (t.sport === 'road' && r.flow >= 0.5) pros.push(Math.round(r.flow * 100) + '% op stukken van minstens 1,5 km zonder scherpe bocht');
   if (r.gravelFinder) pros.push('Gepland langs ' + r.gravelFinder + ' gravel- en zandstroken' + (r.farthest ? ', tot ' + Math.round(r.farthest / 1000) + (r.end ? ' km naast de directe lijn' : ' km van de start') : ''));
   if (r.hillFinder) pros.push('Gepland langs de heuvels in de buurt');
   // Klim

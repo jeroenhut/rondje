@@ -303,9 +303,9 @@ async function getABCandidates(start, end, t, onProgress, onPartial) {
   // Gravel: stroken zoeken in het hele gebied tussen A en B dat binnen de afstand haalbaar is. Vraag je minder kilometers
   // dan de directe route, dan mag er toch 15% bij, anders is er geen ruimte om een strook mee te pakken.
   const tg = Object.assign({}, t, { distanceKm: Math.max(t.distanceKm, direct.distance * 1.15 / 1000) });
-  if (t.sport === 'gravel') {
-    const strips = await gravelStrips(gravelArea(start, end, tg.distanceKm)).catch(() => []);
-    if (strips.filter((s) => s.len >= 350).length >= 3) nGravel = 6;
+  if (t.sport === 'gravel' || (t.sport === 'road' && target > direct.distance * 1.1)) {   // racefiets: alleen als er ruimte is voor een omweg
+    const key = stripKey(t), strips = await gravelStrips(gravelArea(start, end, tg.distanceKm), key).catch(() => []);
+    if (enoughStrips(strips, key)) nGravel = key === 'road' ? 5 : 6;
   }
   const gravelJob = () => nGravel ? gravelRoutes(start, end, tg, nGravel, (x) => { if (x) out.push(x); tick(); }) : null;
   tick();
@@ -365,16 +365,18 @@ async function getCandidates(start, t, onProgress, onPartial) {
   if (t.sport === 'gravel') {
     onProgress(0, 0);
     const strips = await gravelStrips(gravelArea(start, null, t.distanceKm)).catch(() => []);
-    if (strips.filter((s) => s.len >= 350).length >= 3) nGravel = 6;
+    if (enoughStrips(strips, 'gravel')) nGravel = 6;
   }
-  const n = nGravel ? 3 : t.sport === 'gravel' ? Math.max(8, prefs().candidates) : prefs().candidates;
-  const router = routerOf();
   const wantHills = t.hills === 'hilly' || t.type === 'hills';
+  // Racefiets: vijf rondjes langs lange, rustige wegen. Het opzoeken daarvan loopt mee, zodat je er niet op hoeft te wachten.
+  const nRoad = t.sport === 'road' ? (wantHills ? 3 : 5) : 0;
+  const n = nGravel || nRoad ? 3 : t.sport === 'gravel' ? Math.max(8, prefs().candidates) : prefs().candidates;
+  const router = routerOf();
   const out = [];
   const bike = t.sport !== 'run', main = router === 'auto' ? (bike ? 'brouter' : 'ors') : router;
-  const seeds = main === 'brouter' && bike ? windSeeds(n + 3) : null, seedOf = (i) => seeds ? seeds[i] : i + 1;
+  const seeds = main === 'brouter' && bike ? windSeeds(n + 5) : null, seedOf = (i) => seeds ? seeds[i] : i + 1;
   const nWind = !bike && planWind != null && target >= 3000 && n > 3 ? 2 : 0;          // hardlopen: twee rondjes gericht op de wind
-  let done = 0, total = n + (router === 'auto' ? 3 : 0) + (wantHills ? 4 : 0) + nGravel;
+  let done = 0, total = n + (router === 'auto' ? 3 : 0) + (wantHills ? 4 : 0) + nGravel + nRoad;
   const tick = () => { onProgress(++done, total); partialCheck(out, target, 0.15, wantHills || nGravel, total - done, onPartial); };
   // Eén kandidaat: maximaal twee keer bijsturen op lengte (de routeplanner schiet er vaak naast).
   const one = async (seed, delay, prefer) => {
@@ -415,6 +417,11 @@ async function getCandidates(start, t, onProgress, onPartial) {
     jobs.push(...extra.map((pl, i) => one(100 + i + 1, 200 + i * 400, pl)));
   }
   if (nGravel) jobs.push(gravelRoutes(start, null, t, nGravel, (x) => { if (x) out.push(x); tick(); }));
+  if (nRoad) jobs.push(gravelStrips(gravelArea(start, null, t.distanceKm), 'road').catch(() => []).then((list) => {
+    if (enoughStrips(list, 'road')) return gravelRoutes(start, null, t, nRoad, (x) => { if (x) out.push(x); tick(); });
+    total += 2 - nRoad;                              // geen wegen gevonden: dan twee gewone rondjes extra
+    return Promise.all([one(seedOf(n + 3), 0, main), one(seedOf(n + 4), 350, main)]);
+  }));
   if (wantHills) jobs.push(hillSpots(start, target).then((spots) => {
     // Vier rondjes die hooguit de helft van hun klimmen delen
     const sets = [];

@@ -120,3 +120,44 @@ def test_a_naar_b_gravel(desktop):
     assert all(42 < x['est'] < 53 for x in r['out']), r
     assert r['out'][1]['zij'] * r['out'][3]['zij'] < 0, r
     assert r['n'][1] > 0 and r['ends'], r
+
+
+def test_racefiets_lange_rustige_wegen(desktop):
+    open_app(desktop)
+    r = desktop.evaluate("""async () => {
+      const S = %s, t = { sport: 'road', distanceKm: 80, type: 'long', character: 'auto' }, list = await gravelStrips(gravelArea(S, null, 80), 'road'), t0 = performance.now(), out = [];
+      for (let v = 0; v < 4; v++) {
+        const x = gravelTour(S, null, list, 80000, v, new Set(), t); let par = 0;
+        x.strips.forEach((a, i) => x.strips.forEach((b, j) => { if (i < j && lineDist(stripPoint(a, .5), b.c) < 300) par++; }));
+        out.push({ est: x.est / 1000, n: x.strips.length, via: x.via.length, km: x.strips.reduce((p, s) => p + s.len, 0) / 1000, slow: x.strips.filter(s => s.q < .6).length, par });
+      }
+      const kinds = [{ highway: 'tertiary', maxspeed: '60', surface: 'asphalt' }, { highway: 'unclassified', maxspeed: '30', surface: 'asphalt' }, { highway: 'tertiary', maxspeed: '80', surface: 'asphalt' }].map(roadQuality);
+      return { n: list.length, out, kinds, ms: performance.now() - t0 };
+    }""" % HAREN)
+    print(r)
+    assert r['kinds'][0] > r['kinds'][2] > r['kinds'][1], r
+    for x in r['out']:
+        assert 66 < x['est'] < 84 and x['par'] == 0 and x['via'] <= 48, r
+        assert x['km'] > 35 and x['slow'] <= x['n'] / 3, r
+
+
+def test_racefiets_zoeken_en_terugval(desktop):
+    urls = []
+    desktop.on('request', lambda q: urls.append(q.url) if 'brouter.de' in q.url else None)
+    open_app(desktop)
+    search(desktop, '60 km racefiets duurrit')
+    assert len([u for u in urls if 'engineMode' not in u]) >= 5
+    assert desktop.evaluate("() => state.routes.every(r => r.flow >= 0)")
+    desktop.route('**/api/interpreter**', lambda x: x.abort())
+    desktop.evaluate("() => { delete stripMem.road; }")
+    urls.clear()
+    desktop.click('#btnGo')
+    desktop.wait_for_function("() => !document.querySelector('#btnGo').disabled", timeout=30000)
+    assert desktop.locator('.rcard').count() == 3 and all('engineMode' in u for u in urls), urls
+
+
+def test_racefiets_a_naar_b_met_omweg(desktop):
+    open_app(desktop)
+    r = desktop.evaluate("""async () => { const c = await getABCandidates(%s, {lat: 53.0, lng: 6.55}, { sport: 'road', distanceKm: 60, type: 'long', character: 'auto' }, () => {});
+      return [c.filter(x => x.roadFinder !== undefined).length, c.every(x => x.end)]; }""" % HAREN)
+    assert r[0] >= 1 and r[1], r
