@@ -15,6 +15,7 @@ De JavaScript-bestanden zijn gewone scripts die één globale scope delen. Ze wo
 | `js/data.js` | Context voor alle rondjes: weer (Open-Meteo, reserve MET Norway), wind en donker vóór het plannen (`setPlanWind`), stoplichten (Overpass, optioneel), vooraf ophalen van weer en stroken zodra er een startpunt is, kleding en waarschuwingen. |
 | `js/kenmerken.js` | `Enrichers`: functies die kenmerken op een rondje zetten (wegtype, wind per helft, afstand, ondergrond, gladgestreken hoogte, herhaling, stoplichten, rechte stukken, klim, bekende wegen). `rememberRide`: gereden rondjes onthouden op het apparaat. |
 | `js/keuze.js` | `Scorers` (gewicht hangt af van training en voorkeuren), `scoreAndPick` (beste drie die verschillen), `advise` (voor/nadelen), `buildPlan` (trainingsplan). |
+| `js/kaart.js` | `baseMap`: achtergrondkaart OpenFreeMap (MapLibre als laag onder Leaflet, pas geladen als het nodig is), aangepast met `tuneStyle`; reserve: CARTO, dan OpenStreetMap. |
 | `js/ui.js` | Kaart (Leaflet), formulier, resultaten, hoogteprofiel, GPX, delen, instellingen, opstarten en de service worker. |
 
 ## Gegevensstroom
@@ -46,6 +47,6 @@ advise + buildPlan ──► renderResults (kaart, kaartjes) ──► stoplicht
 
 ## Bekende beperkingen en volgende stappen
 
-- **Sleutels in de code.** De sleutels voor openrouteservice, GraphHopper en CARTO staan in `js/routes.js`. BRouter en Mapterhorn hebben geen sleutel nodig, dus de eerste twee zijn alleen nog aanvulling en reserve. De kaartstijl van CARTO kan worden vervangen door [OpenFreeMap](https://openfreemap.org) (geen sleutel, wel MapLibre in plaats van Leaflet-tegels). Een tussenserver is de andere optie.
+- **Sleutels in de code.** De sleutels voor openrouteservice, GraphHopper en CARTO staan in `js/routes.js`. BRouter en Mapterhorn hebben geen sleutel nodig, dus de eerste twee zijn alleen nog aanvulling en reserve. CARTO is sinds OpenFreeMap alleen nog reservekaart. Een tussenserver is de andere optie.
 - **Openbare servers.** BRouter en Overpass draaien op vrijwilligerswerk met beperkte capaciteit. Houd het aantal verzoeken per zoekopdracht laag en hergebruik antwoorden (`stripWait`, `demMem`).
 - **Geen modules.** Bewust: geen build-stap nodig. Bij verdere groei kan worden overgestapt op ES-modules (`<script type="module">`), ook zonder build-tools.

@@ -53,8 +53,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 /* ---------- 1b. Geavanceerde opties ---------- */
 const PREF_DEFAULT = { show: false, signals: false, windStart: 'head', startTime: '', feel: 'normal', candidates: 5, avoidRepeat: false, variety: true };
 // Gekozen databronnen (tabblad Bronnen in Instellingen)
-const SRC_DEFAULT = { map: 'carto', weather: 'auto', elevation: 'auto', router: 'auto' };
+const SRC_DEFAULT = { map: 'ofm', weather: 'auto', elevation: 'auto', router: 'auto' };
 const src = () => Object.assign({}, SRC_DEFAULT, Store.get('src', {}));
+// Dec 2026: OpenFreeMap is de standaardkaart. 'carto' was toen de oude standaard en geen bewuste keuze: één keer omzetten.
+if (!Store.get('mapOfm', false)) { const s = Store.get('src', null); if (s && s.map === 'carto') Store.set('src', Object.assign({}, s, { map: 'ofm' })); Store.set('mapOfm', true); }
 const prefs = () => Object.assign({}, PREF_DEFAULT, Store.get('prefs', {}));
 const setPref = (k, v) => { const p = prefs(); p[k] = v; Store.set('prefs', p); };
 

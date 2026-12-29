@@ -350,3 +350,9 @@ header{overflow:clip}
 .leaflet-container{background:light-dark(#EDEFEA,#2B2D30)}
 /* Automatisch ingevuld adres: geen felgeel veld */
 input:-webkit-autofill{-webkit-text-fill-color:light-dark(#15233F,#EEF2FA);-webkit-box-shadow:0 0 0 100px light-dark(#EEF1F8,#16213F) inset;caret-color:currentColor}
+
+/* Vectorkaart (MapLibre onder Leaflet): alleen deze regels zijn nodig, niet het hele stijlbestand van MapLibre */
+.leaflet-gl-layer{position:absolute;overflow:hidden;pointer-events:none}
+.leaflet-gl-layer .maplibregl-canvas{position:absolute;left:0;top:0}
+.leaflet-gl-layer .maplibregl-canary{background-color:salmon}
+.leaflet-gl-layer .maplibregl-control-container{display:none}

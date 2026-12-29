@@ -53,7 +53,8 @@ Meer uitleg staat op de [Over-pagina](https://jeroenhut.github.io/rondje/over.ht
 | [openrouteservice](https://openrouteservice.org) (HeiGIT) | Rondjes, hoogte, wegkenmerken | ja, gratis |
 | [BRouter](https://brouter.de) | Hoofdplanner voor racefiets, gravel en hardlopen | – |
 | [GraphHopper](https://www.graphhopper.com) | Extra rondjes en reserve-routeplanner | ja, gratis |
-| [CARTO](https://carto.com/basemaps) | Kaartstijl (terugval: OpenStreetMap) | ja, gratis |
+| [OpenFreeMap](https://openfreemap.org) | Kaart (vector, via MapLibre; `js/kaart.js`) | – |
+| [CARTO](https://carto.com/basemaps) | Reservekaart (daarna: OpenStreetMap) | ja, gratis |
 | [Open-Meteo](https://open-meteo.com) | Weer per uur; hoogtekaart voor de heuvelzoeker; optioneel hoogte (Copernicus) | – |
 | [MET Norway](https://api.met.no) | Reserve-weerbron | – |
 | [Photon](https://photon.komoot.io) (komoot) | Adressen zoeken | – |
@@ -90,6 +91,7 @@ js/gravel.js      gravelstroken en racefietswegen zoeken en combineren
 js/data.js        weer, kleding, waarschuwingen, stoplichten, vooraf ophalen
 js/kenmerken.js   kenmerken per rondje (hoogte, ondergrond, wind, afslagen …)
 js/keuze.js       scores, kiezen, voor- en nadelen, trainingsplan
+js/kaart.js       achtergrondkaart en reservekaarten
 js/ui.js          kaart, formulier, resultaten, GPX, delen, opstarten
 sw.js             service worker (offline, sneller laden)
 assets/           logo van Van Start tot Finish
@@ -125,4 +127,4 @@ Ideeën, fouten of verbeteringen zijn welkom: open een [issue](https://github.co
 
 Het logo van Van Start tot Finish (`assets/`) valt niet onder de GPL; alle rechten voorbehouden. Gebruik het niet in afgeleide versies.
 
-Kaartdata © OpenStreetMap-bijdragers · routes © openrouteservice by HeiGIT · kaartstijl © CARTO.
+Kaartdata © OpenStreetMap-bijdragers · routes © openrouteservice by HeiGIT · kaart © OpenFreeMap, OpenMapTiles en CARTO.

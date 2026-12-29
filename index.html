@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=202612290947">
+<link rel="stylesheet" href="css/app.css?v=202612291004">
 </head>
 <body>
 
@@ -272,7 +272,7 @@
       <div><label class="lbl" for="srcWeather">Weer</label>
         <select id="srcWeather"><option value="auto">Open-Meteo (reserve: MET Norway)</option><option value="metno">MET Norway eerst</option></select></div>
       <div><label class="lbl" for="srcMap">Kaart</label>
-        <select id="srcMap"><option value="carto">CARTO (rustig, licht/donker)</option><option value="osm">OpenStreetMap (gedempt)</option></select></div>
+        <select id="srcMap"><option value="ofm">OpenFreeMap (scherp, met fietspaden)</option><option value="carto">CARTO (rustig, licht/donker)</option><option value="osm">OpenStreetMap (gedempt)</option></select></div>
       <details class="keys"><summary>Eigen API-sleutels</summary>
         <div><label class="lbl" for="orsKey">OpenRouteService (routes)</label><input type="password" id="orsKey" autocomplete="off" placeholder="Leeg: ingebouwde sleutel">
           <p class="mute hint">Gratis via <a href="https://openrouteservice.org/dev/#/signup" target="_blank" rel="noopener">openrouteservice.org</a>.</p></div>
@@ -288,15 +288,16 @@
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/basis.js?v=202612290947"></script>
-<script src="js/hoogte.js?v=202612290947"></script>
-<script src="js/routes.js?v=202612290947"></script>
-<script src="js/gravel.js?v=202612290947"></script>
-<script src="js/data.js?v=202612290947"></script>
-<script src="js/kenmerken.js?v=202612290947"></script>
-<script src="js/keuze.js?v=202612290947"></script>
-<script src="js/figuren.js?v=202612290947"></script>
-<script src="js/ui.js?v=202612290947"></script>
+<script src="js/basis.js?v=202612291004"></script>
+<script src="js/hoogte.js?v=202612291004"></script>
+<script src="js/routes.js?v=202612291004"></script>
+<script src="js/gravel.js?v=202612291004"></script>
+<script src="js/data.js?v=202612291004"></script>
+<script src="js/kenmerken.js?v=202612291004"></script>
+<script src="js/keuze.js?v=202612291004"></script>
+<script src="js/figuren.js?v=202612291004"></script>
+<script src="js/kaart.js?v=202612291004"></script>
+<script src="js/ui.js?v=202612291004"></script>
 
 </body>
 </html>

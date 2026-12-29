@@ -10,26 +10,8 @@ let map, startMarker, endMarker, layers = [], extras = [];
 
 function initMap() {
   if (!window.L) { $('#map').innerHTML = '<div class="empty mute">Kaart kon niet laden. Controleer je internet.</div>'; return; }
-  map = L.map('map', { zoomControl: true, zoomSnap: 0.25 }).setView([52.99, 6.56], 12);
-  // Rustige CARTO-kaart (licht of donker, net als je telefoon) zodat routes en site eruit springen
-  const dark = window.matchMedia('(prefers-color-scheme: dark)');
-  // Met een (gratis) CARTO-sleutel: CARTO Voyager / Dark Matter. Zonder sleutel: OSM, met CSS rustiger (en donker) gemaakt.
-  const cartoKey = () => Store.get('cartoKey', '') || BUILTIN_CARTO_KEY;
-  const ATTR_OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', ATTR_ROUTE = ' · routes: <a href="https://brouter.de">BRouter</a>, <a href="https://openrouteservice.org">openrouteservice</a> (HeiGIT), <a href="https://www.graphhopper.com">GraphHopper</a> · gravel: <a href="https://www.pdok.nl">Kadaster</a> · hoogte: <a href="https://mapterhorn.com/attribution">Mapterhorn</a>';
-  let tiles = null, cartoFailed = false;
-  const setTiles = () => {
-    if (tiles) map.removeLayer(tiles);
-    const k = cartoFailed || src().map === 'osm' ? '' : cartoKey();
-    tiles = k
-      ? L.tileLayer('https://basemaps.cartocdn.com/' + (dark.matches ? 'rastertiles/dark_all' : 'rastertiles/voyager') + '/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(k), { maxZoom: 20, className: dark.matches ? 'carto-dark' : '', attribution: ATTR_OSM + ' · © <a href="https://carto.com/attributions">CARTO</a>' + ATTR_ROUTE })
-      : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'osm-soft', attribution: ATTR_OSM + ATTR_ROUTE });
-    tiles.addTo(map);
-    // CARTO niet bereikbaar of sleutel geweigerd? Dan terug naar de rustige OSM-kaart.
-    if (k) { let errs = 0; tiles.on('tileerror', () => { if (++errs === 6 && !cartoFailed) { cartoFailed = true; setTiles(); } }); }
-  };
-  setTiles();
-  window.__setTiles = setTiles;
-  if (dark.addEventListener) dark.addEventListener('change', setTiles);
+  map = L.map('map', { zoomControl: true, zoomSnap: 0.25, maxZoom: 19 }).setView([52.99, 6.56], 12);
+  baseMap(map);                                        // achtergrondkaart: zie kaart.js
   // Op de kaart tikken kiest alleen een startpunt als er nog geen rondjes staan, of na 'Kies op kaart'.
   // Zo raak je je rondjes niet kwijt door per ongeluk op de kaart te tikken.
   map.on('click', (e) => {
@@ -292,6 +274,7 @@ function drawRoutes(fitAll) {
   layers.forEach((l) => map.removeLayer(l)); extras.forEach((l) => map.removeLayer(l)); layers = []; extras = [];
   state.routes.forEach((r, i) => {
     const sel = i === state.selected;
+    if (sel) extras.push(L.polyline(r.coords.map((c) => [c[1], c[0]]), { color: '#fff', weight: 10, opacity: 0.9, interactive: false }).addTo(map));   // witte rand: ook op een donkere kaart goed te zien
     const l = L.polyline(r.coords.map((c) => [c[1], c[0]]), { color: COLORS[i], weight: sel ? 6 : 3, opacity: sel ? 0.95 : 0.4 }).addTo(map);
     l.on('click', () => select(i));
     layers.push(l);

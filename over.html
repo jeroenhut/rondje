@@ -104,11 +104,12 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
       <div><b>GraphHopper</b>Derde routeplanner, alleen voor fietsen.</div>
       <div><b>PDOK, TOP10NL</b>Kaart van het Kadaster (CC BY 4.0) met de ondergrond van elke weg in Nederland. Hiermee controleert de gravelzoeker of een strook echt gravel is.</div>
       <div><b>Overpass API</b>Zoekt in OpenStreetMap de stoplichten langs je routes op, en de gravelstroken en rustige wegen waar de routes langs gaan.</div>
-      <div><b>CARTO</b>De rustige kaartstijl (licht en donker) waar de routes op getekend worden.</div>
+      <div><b>OpenFreeMap</b>De kaart waar de routes op getekend worden, licht en donker. Gratis, open source en zonder sleutel. Fietspaden zijn groen, onverharde paden bruin gestippeld.</div>
+      <div><b>CARTO</b>Reservekaart, ook te kiezen bij Instellingen.</div>
       <div><b>Photon (komoot)</b>Zoekt adressen en plaatsen op als je een andere startlocatie kiest.</div>
       <div><b>Open-Meteo</b>Actuele wind en de verwachting per uur: temperatuur, gevoelstemperatuur, neerslag, windstoten en zonsondergang.</div>
     </div>
-    <p class="note" style="margin-top:12px">De kaart is gemaakt met Leaflet. Kaartdata © OpenStreetMap-bijdragers, routes © BRouter, openrouteservice by HeiGIT en GraphHopper, hoogte © Mapterhorn, kaartstijl © CARTO.</p>
+    <p class="note" style="margin-top:12px">De kaart is gemaakt met Leaflet en MapLibre. Kaartdata © OpenStreetMap-bijdragers, routes © BRouter, openrouteservice by HeiGIT en GraphHopper, hoogte © Mapterhorn, kaart © OpenFreeMap en OpenMapTiles (reserve: CARTO).</p>
   </section>
 
   <section>
@@ -131,7 +132,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
       <li><b>Wind vooraf:</b> bij wind vanaf 10 km/u legt Trainingsrondje de rondjes meteen aan de kant van de wind (of juist andersom, als je dat kiest), in plaats van in willekeurige richtingen.</li>
       <li><b>Wind en tijd:</b> per stuk van 250 m rekent Trainingsrondje uit hoe hard je gaat bij gelijke inspanning, met en zonder wind. Zo zie je de geschatte tijd, wat de wind kost, en je snelheid tegen en met de wind.</li>
       <li><b>Hoogtemeters</b> komen uit Mapterhorn, in Nederland gebaseerd op het Actueel Hoogtebestand Nederland (AHN): de hoogte van de grond zelf, zonder bomen en gebouwen. Lukt dat niet, dan gebruikt Trainingsrondje de grovere hoogtes van de routeplanner, met een raster van ongeveer 90 m, en strijkt het die steviger glad. Kleine schommelingen, zoals een brug of een duiker, tellen niet mee als klim. In vlak land zie je dus ook echt weinig hoogtemeters.</li>
-      <li><b>Kaart:</b> de kaartstijl komt van CARTO. Lukt dat niet, dan valt de app terug op een rustiger gemaakte OpenStreetMap-kaart.</li>
+      <li><b>Kaart:</b> de kaart komt van OpenFreeMap en wordt op je eigen apparaat getekend. Lukt dat niet, dan schakelt de app over op CARTO, en daarna op een rustiger gemaakte OpenStreetMap-kaart.</li>
       <li><b>Datakwaliteit:</b> stoplichten en ondergrond zijn zo goed als OpenStreetMap op die plek. In Nederland is dat meestal uitstekend, elders soms minder.</li>
     </ul>
   </section>
