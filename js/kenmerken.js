@@ -89,9 +89,16 @@ const Enrichers = [
     // Ruwe hoogtedata (90 m-raster) zit vol ruis: elk schokje telde als klimmen. Daarom gladstrijken en alleen echte stijgingen tellen.
     const raw = r.rawProfile || r.coords.map((c, i) => [r.cum[i], c[2] ?? 0]);
     r.rawProfile = raw;
-    const sm = smoothProfile(raw);
+    const sm = smoothProfile(raw, r.dtm);
     r.profile = sm.profile; r.ascent = sm.ascent; r.descent = sm.descent;
     r.eleMin = Math.min(...sm.profile.map((p) => p[1])); r.eleMax = Math.max(...sm.profile.map((p) => p[1]));
+  },
+  function known(r) {
+    // Hoeveel van dit rondje ken je al van rondjes die je eerder downloadde of deelde? Het stuk rond de start telt niet mee.
+    const seen = rideCells(); r.known = null; if (!seen.size) return;
+    const free = Math.min(1500, r.distance * 0.1); let n = 0, hit = 0;
+    for (const c of cellsOf(r)) if (haversine(c.p, r.coords[0]) > free) { n++; if (seen.has(c.k)) hit++; }
+    r.known = n ? hit / n : null;
   },
   function shape(r) {
     // Hoeveel van de route twee keer wordt gelopen (heen-en-terug-stukken).
@@ -193,7 +200,8 @@ function hilliness(E) {
   }
   return out;
 }
-function smoothProfile(raw) {
+// 'dtm' = echte maaiveldhoogtes: daar zit nauwelijks ruis in, dus ook in vlak land mag een dijk of viaduct meetellen
+function smoothProfile(raw, dtm) {
   const total = raw[raw.length - 1][0], step = 20, E = [];
   let j = 1;
   for (let d = 0; d <= total; d += step) {
@@ -201,7 +209,7 @@ function smoothProfile(raw) {
     const a = raw[j - 1], b = raw[j] || a, u = b[0] > a[0] ? Math.max(0, Math.min(1, (d - a[0]) / (b[0] - a[0]))) : 0;
     E.push([d, a[1] + (b[1] - a[1]) * u]);
   }
-  const e0 = E.map((p) => p[1]), fine = movingAvg(e0, 2), flat = movingAvg(movingMedian(e0, 12), 12), hilly = hilliness(e0);
+  const e0 = E.map((p) => p[1]), fine = movingAvg(e0, 2), flat = movingAvg(movingMedian(e0, 12), 12), hilly = hilliness(e0).map((w) => dtm ? Math.max(0.6, w) : w);
   // Heuvels: licht gladstrijken (±40 m). Vlak land: stevig (±240 m, met mediaan), want daar zijn alle hobbels bomen, bruggen en
   // gebouwen in het hoogtemodel. 'hilly' (0..1) schuift per plek tussen die twee, en ook de drempel gaat dan mee (2 tot 3,5 m).
   const S = E.map((p, i) => [p[0], hilly[i] * fine[i] + (1 - hilly[i]) * flat[i]]);
@@ -215,6 +223,25 @@ function smoothProfile(raw) {
 }
 
 // Optioneel: hoogtes opnieuw ophalen bij Open-Meteo (Copernicus DEM), alleen voor de gekozen rondjes.
+/* ---------- Eerder gebruikte wegen ---------- */
+// Van elk gedownload of gedeeld rondje onthoudt de app, alleen op dit apparaat, door welke vakjes van ±160 m het gaat.
+function cellsOf(r) {
+  const out = [], seen = new Set();
+  const add = (p) => { const k = Math.round(p[1] * 700) + ':' + Math.round(p[0] * 420); if (!seen.has(k)) { seen.add(k); out.push({ k, p }); } };
+  for (let i = 1; i < r.coords.length; i++) {
+    const a = r.coords[i - 1], b = r.coords[i], n = Math.max(1, Math.ceil(haversine(a, b) / 80));
+    for (let j = 0; j <= n; j++) add([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
+  }
+  return out;
+}
+const rideCells = () => prefs().variety ? new Set(Store.get('rides', []).flatMap((x) => x.c)) : new Set();
+function rememberRide(r) {
+  if (!prefs().variety) return;
+  const c = cellsOf(r).map((x) => x.k), rides = Store.get('rides', []), id = c.length + '|' + c[c.length >> 1] + '|' + c[c.length >> 2];
+  if (rides.some((x) => x.id === id)) return;
+  Store.set('rides', [...rides, { id, c }].slice(-15));
+}
+
 async function refineElevation(r) {
   const total = r.cum[r.cum.length - 1], n = Math.min(400, Math.max(40, Math.round(total / 40)));
   const pts = Array.from({ length: n + 1 }, (_, k) => { const d = total * k / n; return [d, pointAt(r, d)]; });

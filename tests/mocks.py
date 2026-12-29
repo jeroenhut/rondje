@@ -41,8 +41,26 @@ def fake_route(body):
 
 
 
+def dem_height(X, Y):
+    """Hoogte (m) op Web Mercator-positie X, Y (0..1): heuvels van 80 m, ongeveer 3,5 km uit elkaar."""
+    import numpy as np
+    return 45 + 40 * np.sin(X * 2 * np.pi * 7000) * np.cos(Y * 2 * np.pi * 7000)
+
+
 def handle_external(route, u):
     """Geeft True terug als dit verzoek is afgehandeld met nepdata."""
+    if 'tiles.mapterhorn.com' in u:
+        # hoogtetegel (terrarium, verliesvrij webp): golvend land dat over de tegelranden doorloopt
+        import io
+        import numpy as np
+        from PIL import Image
+        z, x, y = map(int, re.search(r'/(\d+)/(\d+)/(\d+)\.webp', u).groups())
+        X = (x + (np.arange(512) + .5) / 512) / 2 ** z; Y = (y + (np.arange(512) + .5) / 512) / 2 ** z
+        v = dem_height(X[None, :], Y[:, None]) + 32768
+        px = np.stack([np.floor(v / 256), np.floor(v) % 256, np.floor((v % 1) * 256)], -1).astype('uint8')
+        b = io.BytesIO(); Image.fromarray(px, 'RGB').save(b, 'WEBP', lossless=True, exact=True)
+        route.fulfill(status=200, content_type='image/webp', body=b.getvalue())
+        return True
     if 'open-meteo.com/v1/elevation' in u:
         q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
         lats = [float(x) for x in q['latitude'][0].split(',')]; lons = [float(x) for x in q['longitude'][0].split(',')]
@@ -81,6 +99,9 @@ def handle_external(route, u):
         for k in range(10, len(coords), 10):
             c = coords[k]
             tags = 'highway=track surface=gravel' if 40 <= k < 70 else 'highway=secondary surface=asphalt'
+            # net als de echte server: de geschatte klassen staan er alleen als het profiel ernaar kijkt
+            if 'consider_forest=1' in u or 'prefer_forests=1' in u: tags += ' estimated_forest_class=%d' % (6 if 40 <= k < 120 else 1)
+            if 'consider_noise=1' in u and k >= 150: tags += ' estimated_noise_class=3'
             msgs.append([str(round(c[0] * 1e6)), str(round(c[1] * 1e6)), '5', '300', '1000', '0', '0', '0', '0', tags, '', '60', '100'])
         props = {'track-length': str(round(pr['summary']['distance'])), 'filtered ascend': str(round(pr['ascent'])), 'total-time': str(round(pr['summary']['duration'])),
                  'messages': msgs, 'voicehints': [[k * 4, [2, 5, 3, 6, 14][k % 5], 2, 100, 90] for k in range(1, 28)]}

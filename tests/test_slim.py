@@ -67,11 +67,12 @@ def test_heuvels_in_twee_stappen(desktop):
       const S = {lat: 52.28, lng: 8.05}, kx = 111320 * Math.cos(S.lat * Math.PI / 180), H = [];
       for (let i = 0; i < 9; i++) { const a = i * 0.7, d = 5000 + (i %% 3) * 2500; H.push([d * Math.cos(a), d * Math.sin(a)]); }
       const ele = (la, lo) => 60 + H.reduce((t, h) => t + 120 * Math.exp(-(((lo - S.lng) * kx - h[0]) ** 2 + ((la - S.lat) * 110540 - h[1]) ** 2) / (2 * 700 ** 2)), 0);
+      const dem = demHeights; demHeights = async () => null;            // geen hoogtetegels: dan de grovere hoogtedienst
       const old = window.fetch; let calls = 0;
       window.fetch = async (u, o) => { if (!String(u).includes('v1/elevation')) return old(u, o); calls++;
         const q = new URL(u).searchParams, A = q.get('latitude').split(',').map(Number), B = q.get('longitude').split(',').map(Number);
         if (A.length > 100) throw new Error('te veel'); return new Response(JSON.stringify({ elevation: A.map((x, i) => ele(x, B[i])) })); };
-      const spots = await hillSpots(S, 60000), c = hillCombos(spots, 60000)[0]; window.fetch = old;
+      const spots = await hillSpots(S, 60000), c = hillCombos(spots, 60000)[0]; window.fetch = old; demHeights = dem;
       return { calls, rise: spots.map(x => x.rise), via: hillVia(c.c).length, len: c.len, sum: c.c.reduce((t, x) => t + ele(x.hi.lat, x.hi.lng) - ele(x.lo.lat, x.lo.lng), 0), n: c.c.length };
     }""".replace('%%', '%'))
     print(r)

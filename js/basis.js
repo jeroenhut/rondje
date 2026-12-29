@@ -51,9 +51,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 })();
 
 /* ---------- 1b. Geavanceerde opties ---------- */
-const PREF_DEFAULT = { show: false, signals: false, windStart: 'head', startTime: '', feel: 'normal', candidates: 5, avoidRepeat: false };
+const PREF_DEFAULT = { show: false, signals: false, windStart: 'head', startTime: '', feel: 'normal', candidates: 5, avoidRepeat: false, variety: true };
 // Gekozen databronnen (tabblad Bronnen in Instellingen)
-const SRC_DEFAULT = { map: 'carto', weather: 'auto', elevation: 'ors', router: 'auto' };
+const SRC_DEFAULT = { map: 'carto', weather: 'auto', elevation: 'auto', router: 'auto' };
 const src = () => Object.assign({}, SRC_DEFAULT, Store.get('src', {}));
 const prefs = () => Object.assign({}, PREF_DEFAULT, Store.get('prefs', {}));
 const setPref = (k, v) => { const p = prefs(); p[k] = v; Store.set('prefs', p); };

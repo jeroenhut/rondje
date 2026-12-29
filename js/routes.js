@@ -141,18 +141,37 @@ async function ghRoute(start, sport, lengthM, seed, via, end) {
 
 /* ---------- 4d. BRouter: hoofdplanner voor fietsen (profielen voor racefiets en gravel) ---------- */
 // Openbare server van brouter.de, geen sleutel nodig. Rondjes via engineMode=4; de lengte is ongeveer 5,2 × roundTripDistance.
-const BROUTER_PROFILE = { road: 'fastbike', gravel: 'gravel' };
+const BROUTER_PROFILE = { road: 'fastbike', gravel: 'gravel', run: 'hiking-mountain' };
 const BR_TURN = { 2: [0, 'Sla linksaf'], 3: [4, 'Flauwe bocht naar links'], 4: [2, 'Scherp linksaf'], 5: [1, 'Sla rechtsaf'], 6: [5, 'Flauwe bocht naar rechts'],
   7: [3, 'Scherp rechtsaf'], 8: [12, 'Houd links aan'], 9: [13, 'Houd rechts aan'], 10: [2, 'Keer om'], 11: [2, 'Keer om'], 12: [3, 'Keer om'], 14: [7, 'Neem de rotonde'], 15: [7, 'Neem de rotonde'] };
-async function brouterRoute(start, sport, lengthM, seed, via, end) {
+// BRouter is per verzoek af te stellen (zie de profielen in github.com/abrensch/brouter, MIT). Elke letter zet één schakelaar aan.
+// Bijkomend voordeel: met 'f', 'r' en 'n' geeft BRouter per weg terug hoe groen, waterrijk en lawaaiig het er is.
+const BR_OPT = {
+  run: { f: 'consider_forest=1', r: 'consider_river=1', n: 'consider_noise=1', t: 'consider_town=1', w: 'iswet=1', e: 'consider_elevation=1' },
+  road: { f: 'consider_forest=1', r: 'consider_river=1', n: 'consider_noise=1', t: 'consider_town=1', x: 'consider_traffic=1', y: 'consider_traffic=0.4', h: 'consider_elevation=0' },
+  gravel: { f: 'prefer_forests=1', r: 'prefer_rivers=1', n: 'avoid_noise=1', t: 'avoid_towns=1', u: 'prefer_unpaved_paths=1', e: 'consider_elevation=1' }
+};
+const BR_FIX = { run: ['SAC_scale_limit=1', 'allow_steps=0', 'allow_ferries=0'], road: [], gravel: [] };
+// Welke afstellingen passen bij deze training? Meer dan één, zodat de rondjes van karakter verschillen. De eerste is de standaard.
+function brOpts(t) {
+  const c = charOf(t), hilly = t.hills === 'hilly' || t.type === 'hills', flat = t.hills === 'flat';
+  if (t.sport === 'gravel') return ({ scenic: ['utf', 'ut', 'utr', 'uf'], quiet: ['utn', 'ut', 'utf'], fast: ['ut', 'u', 'utf'] }[c]).map((x) => x + (flat ? 'e' : ''));
+  if (t.sport === 'road') return ({ scenic: ['tyf', 'txf', 'tyr', 'ty'], quiet: ['txn', 'tx', 'txf'], fast: ['ty', 'y', 'tx'] }[c]).map((x) => x + (hilly ? 'h' : ''));
+  if (planDark) return ['n', 'nw', ''];                // hardlopen in het donker: niet het bos of het buitengebied in sturen
+  return ({ scenic: ['fnt', 'fnrt', 'fn', 'fnt', 'fnr'], quiet: ['fnt', 'fn', 'fnt'], fast: ['fn', 'fnt', 'fn'] }[c]).map((x) => x + (t.surface === 'paved' ? 'w' : '') + (flat ? 'e' : ''));
+}
+let planOpt = '';                                      // standaard voor deze zoekactie, gezet door getCandidates/getABCandidates
+const BR_ROUND = { run: 5.7, road: 5.2, gravel: 5.2 }; // lengte van een rondje gedeeld door roundTripDistance, gemeten
+async function brouterRoute(start, sport, lengthM, seed, via, end, opt = planOpt) {
   const p2p = !!(via || end), fin = end || start;
   const prof = BROUTER_PROFILE[sport];
-  if (!prof) throw new Error('BRouter: alleen voor fietsen');
+  if (!prof) throw new Error('BRouter: onbekende sport');
   const pts = [[start.lng, start.lat], ...(via || []).map((v) => [v.lng, v.lat])];
   if (p2p) pts.push([fin.lng, fin.lat]);
   let url = 'https://brouter.de/brouter?lonlats=' + pts.map((p) => p[0].toFixed(6) + ',' + p[1].toFixed(6)).join('|') + '&profile=' + prof + '&alternativeidx=0&format=geojson&timode=2';
+  for (const o of [...BR_FIX[sport], ...[...opt].map((c) => BR_OPT[sport][c]).filter(Boolean)]) url += '&profile:' + o;
   const dir = Math.round(((typeof seed === 'number' ? seed : 1) * 137.5) % 360);
-  if (!p2p) url += '&engineMode=4&roundTripDistance=' + Math.round(lengthM / 5.2) + '&direction=' + dir;
+  if (!p2p) url += '&engineMode=4&roundTripDistance=' + Math.round(lengthM / BR_ROUND[sport]) + '&direction=' + dir;
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), pts.length > 12 ? 50000 : 25000);
   const res = await fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
   const txt = await res.text();
@@ -160,7 +179,7 @@ async function brouterRoute(start, sport, lengthM, seed, via, end) {
   const f = j.features[0], p = f.properties, coords = f.geometry.coordinates;
   // WayTags per stukje weg omzetten naar ondergrond- en wegtypecodes (zelfde codes als openrouteservice)
   const hdr = p.messages[0], iLon = hdr.indexOf('Longitude'), iLat = hdr.indexOf('Latitude'), iTags = hdr.indexOf('WayTags');
-  const surf = [], way = [];
+  const surf = [], way = [], green = [], noise = [];
   let ci = 0, prev = 0;
   for (const m of p.messages.slice(1)) {
     const lon = +m[iLon] / 1e6, lat = +m[iLat] / 1e6;
@@ -169,52 +188,48 @@ async function brouterRoute(start, sport, lengthM, seed, via, end) {
     const tt = (tags.match(/tracktype=(\w+)/) || [])[1];
     let sc = GH_SURFACE[sf] ?? 0;
     if (!sf && hw === 'track') sc = { grade1: 1, grade2: 8, grade3: 2, grade4: 12, grade5: 12 }[tt] || 0;
-    if (ci > prev) { surf.push([prev, ci, sc]); way.push([prev, ci, GH_WAYTYPE[hw] ?? 0]); prev = ci; }
+    const cls = (n) => +((tags.match(new RegExp('estimated_' + n + '_class=(\\d)')) || [])[1] || 0) / 6 * 10;
+    if (ci > prev) {
+      surf.push([prev, ci, sc]); way.push([prev, ci, GH_WAYTYPE[hw] ?? 0]);
+      if (/[fr]/.test(opt)) green.push([prev, ci, Math.max(cls('forest'), cls('river'))]);
+      if (/n/.test(opt)) noise.push([prev, ci, cls('noise')]);
+      prev = ci;
+    }
   }
   const steps = (p.voicehints || []).filter((v) => BR_TURN[v[1]]).map((v) => {
     const [type, text] = BR_TURN[v[1]];
     return { type, i: v[0], text: v[1] >= 14 && v[2] ? text + ', afslag ' + v[2] : text };
   });
   return trimSpurs({
-    seed, ask: Math.round(lengthM), sport, via: via || null, end: end || null, src: 'brouter',
+    seed, ask: Math.round(lengthM), sport, via: via || null, end: end || null, src: 'brouter', opt,
     coords, distance: +p['track-length'], duration: +p['total-time'], ascent: +p['filtered ascend'] || 0, descent: 0,
-    extras: { surface: { values: surf }, waytype: { values: way } }, steps
+    extras: Object.assign({ surface: { values: surf }, waytype: { values: way } }, green.length ? { green: { values: green } } : {}, noise.length ? { noise: { values: noise } } : {}), steps
   });
 }
 
-// Welke planner(s) gebruiken we? (Instellingen › Bronnen) 'auto': fietsen via BRouter, lopen via openrouteservice, met de andere erbij.
+// Welke planner(s) gebruiken we? (Instellingen › Bronnen) 'auto': alles via BRouter, met de andere erbij.
 const routerOf = () => { const r = src().router || 'auto'; return r === 'both' ? 'auto' : r; };
 const PLANNERS = { brouter: brouterRoute, ors: orsRoundTrip, gh: ghRoute };
-async function planOne(start, sport, lengthM, seed, via, prefer, end) {
-  // Volgorde: de gevraagde of standaardplanner eerst, daarna de andere als reserve. BRouter alleen voor fietsen.
-  const bike = sport !== 'run', mode = routerOf();
-  const first = prefer || (mode !== 'auto' ? mode : bike ? 'brouter' : 'ors');
-  const allowed = [first, 'brouter', 'ors', 'gh'].filter((k, i, a) => a.indexOf(k) === i && (bike || k !== 'brouter')).map((k) => PLANNERS[k]);
+async function planOne(start, sport, lengthM, seed, via, prefer, end, opt) {
+  // Volgorde: de gevraagde of standaardplanner eerst, daarna de andere als reserve.
+  const mode = routerOf(), first = prefer || (mode !== 'auto' ? mode : 'brouter');
+  const allowed = [first, 'brouter', 'ors', 'gh'].filter((k, i, a) => a.indexOf(k) === i).map((k) => PLANNERS[k]);
   let err;
-  for (const fn of allowed) { try { return await fn(start, sport, lengthM, seed, via, end); } catch (e) { err = e; } }
+  for (const fn of allowed) { try { return await fn(start, sport, lengthM, seed, via, end, opt); } catch (e) { err = e; } }
   throw err;
 }
 
 /* ---------- 4c. Heuvelzoeker: rondjes over de beste klimmen in de buurt ---------- */
 // De routeplanners zoeken zelf geen hellingen op. Daarom in twee stappen: een grove hoogtekaart van het hele gebied
-// (14×14 punten, Open-Meteo) wijst de heuvelachtigste plekken aan, en alleen dáár wordt fijn gemeten. Dat levert per plek een
+// (14×14 punten, zie hoogte.js) wijst de heuvelachtigste plekken aan, en alleen dáár wordt fijn gemeten. Dat levert per plek een
 // echte klim op, van een laag naar een hoog punt. Het rondje gaat eerst langs de voet en dan langs de top.
-async function elevations(pts) {
-  const parts = []; for (let k = 0; k < pts.length; k += 100) parts.push(pts.slice(k, k + 100));
-  const got = await Promise.all(parts.map(async (part) => {
-    const res = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + part.map((p) => p.lat.toFixed(4)).join(',') + '&longitude=' + part.map((p) => p.lng.toFixed(4)).join(','));
-    if (!res.ok) throw new Error('hoogtekaart');
-    return (await res.json()).elevation;
-  }));
-  got.flat().forEach((e, k) => { pts[k].e = e; });
-  return pts;
-}
-async function hillSpots(start, lengthM) {
-  const R = lengthM / (2 * Math.PI) * 1.05, kx = 111320 * Math.cos(start.lat * Math.PI / 180), ky = 110540, N = 14, span = R * 2.6, cell = span / (N - 1);
+// 'area' (van A naar B): zoek in de ellips om A en B in plaats van in een cirkel om de start.
+async function hillSpots(start, lengthM, area) {
+  const R = lengthM / (2 * Math.PI) * 1.05, kx = 111320 * Math.cos(start.lat * Math.PI / 180), ky = 110540, N = 14, span = area ? Math.max(area.a, area.b) * 2 : R * 2.6, cell = span / (N - 1);
   const P = (dx, dy) => ({ dx, dy, lat: start.lat + dy / ky, lng: start.lng + dx / kx }), dist = (a, b) => Math.hypot(a.dx - b.dx, a.dy - b.dy);
   const pts = [];
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) pts.push(Object.assign(P(j * cell - span / 2, i * cell - span / 2), { i, j }));
-  await elevations(pts);
+  const rich = await elevations(pts);                // fijne tegels binnen: dan kunnen we ook fijner naar klimmen zoeken
   const lo = Math.min(...pts.map((p) => p.e)), hi = Math.max(...pts.map((p) => p.e));
   if (hi - lo < 40) return [];                                       // vlak land: niets te halen
   for (const p of pts) {                                             // heuvelachtig = hoog én veel verschil met de buren
@@ -223,18 +238,19 @@ async function hillSpots(start, lengthM) {
     p.score = 0.3 * (p.e - lo) / (hi - lo) + 0.7 * Math.min(1, diff / n / (hi - lo) * 2.5);
   }
   const spots = [], home = P(0, 0);
-  for (const p of pts.filter((q) => dist(q, home) > R * 0.2 && dist(q, home) < R * 1.4).sort((a, b) => b.score - a.score)) {
+  for (const p of pts.filter((q) => area ? inArea(area, [q.lng, q.lat]) : dist(q, home) > R * 0.2 && dist(q, home) < R * 1.4).sort((a, b) => b.score - a.score)) {
     if (spots.every((q) => dist(p, q) > cell * 1.2)) spots.push(p);
     if (spots.length === 12) break;
   }
   // Fijn meten: 5×5 punten rond elke plek, en daarin de beste klim zoeken
-  const half = Math.max(400, cell / 2), fine = [];
-  spots.forEach((p, k) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) fine.push(Object.assign(P(p.dx + a * half / 2, p.dy + b * half / 2), { k })); });
-  const ok = await elevations(fine).then(() => true).catch(() => false);
+  const half = Math.max(400, cell / 2), m = rich ? 4 : 2, fine = [];
+  spots.forEach((p, k) => { for (let a = -m; a <= m; a++) for (let b = -m; b <= m; b++) fine.push(Object.assign(P(p.dx + a * half / m, p.dy + b * half / m), { k })); });
+  const ok = await elevations(fine).then(() => true).catch(() => false), per = (2 * m + 1) ** 2;
   return spots.map((p, k) => {
+    const mine = fine.slice(k * per, (k + 1) * per);
     let best = { lo: p, hi: p, gain: 1 + 30 * p.score, v: 0 };
-    if (ok) for (const a of fine) if (a.k === k) for (const b of fine) {
-      if (b.k !== k || b.e - a.e < 8) continue;
+    if (ok) for (const a of mine) for (const b of mine) {
+      if (b.e - a.e < 8) continue;
       const g = b.e - a.e, steep = g / dist(a, b), v = g * Math.min(1, steep / 0.03) * (steep > 0.15 ? 0.5 : 1);   // te flauw of onrijdbaar steil telt minder
       if (v > best.v) best = { lo: a, hi: b, gain: g, v };
     }
@@ -243,17 +259,33 @@ async function hillSpots(start, lengthM) {
   }).filter((x) => x.gain > 0);
 }
 // Combinaties van 2 tot 6 klimmen, rond de start gelegd, met een lengte die past. Beste eerst.
-function hillCombos(spots, lengthM) {
-  const d = (a, b) => Math.hypot(a.dx - b.dx, a.dy - b.dy), home = { dx: 0, dy: 0 }, out = [];
-  const L = (c) => { let t = 0, p = home; for (const x of c) { t += d(p, x.lo) + d(x.lo, x.hi); p = x.hi; } return (t + d(p, home)) * 1.3; };
-  const srt = spots.slice().sort((a, b) => a.ang - b.ang), n = srt.length;
+// Van A naar B ('ends' met S en E, gemeten vanaf het midden): de klimmen op volgorde langs de lijn A→B.
+function hillCombos(spots, lengthM, ends) {
+  const d = (a, b) => Math.hypot(a.dx - b.dx, a.dy - b.dy), S = ends ? ends.S : { dx: 0, dy: 0 }, E = ends ? ends.E : S, out = [];
+  const L = (c) => { let t = 0, p = S; for (const x of c) { t += d(p, x.lo) + d(x.lo, x.hi); p = x.hi; } return (t + d(p, E)) * 1.3; };
+  const key = (x) => ends ? (x.hi.dx - S.dx) * (E.dx - S.dx) + (x.hi.dy - S.dy) * (E.dy - S.dy) : x.ang;
+  const srt = spots.slice().sort((a, b) => key(a) - key(b)), n = srt.length;
   for (let m = 1; m < 1 << n; m++) {
-    const c = srt.filter((_, i) => m >> i & 1); if (c.length < 2 || c.length > 6) continue;
-    const back = c.slice().reverse(), l1 = L(c), l2 = L(back), len = Math.min(l1, l2);
+    const c = srt.filter((_, i) => m >> i & 1); if (c.length < (ends ? 1 : 2) || c.length > 6) continue;
+    const back = c.slice().reverse(), l1 = L(c), l2 = ends ? Infinity : L(back), len = Math.min(l1, l2);
     if (len < lengthM * 0.7 || len > lengthM * 1.2) continue;
     out.push({ c: l1 <= l2 ? c : back, len, s: c.reduce((t, x) => t + x.gain, 0) * (1 - Math.abs(len / lengthM - 1)) });
   }
   return out.sort((a, b) => b.s - a.s);
+}
+// Klimmen als 'stroken', zodat ze samen met goede wegen of gravel in één route geregen kunnen worden
+const hillStrips = (spots) => spots.filter((x) => x.rise >= 12).map((x) => {
+  const c = [x.lo, x.hi].map((p) => [+p.lng.toFixed(5), +p.lat.toFixed(5)]);
+  return { k: 'h', c, len: Math.max(60, haversine(c[0], c[1]) * 1.2), gain: x.rise, q: 1, n: '', a: 0, b: 0 };
+});
+// Vier (of n) sets klimmen die hooguit de helft van hun klimmen delen
+function hillSets(combos, n) {
+  const sets = [];
+  for (const x of combos) {
+    if (sets.every((y) => x.c.filter((q) => y.c.includes(q)).length <= Math.min(x.c.length, y.c.length) / 2)) sets.push(x);
+    if (sets.length === n) break;
+  }
+  return sets;
 }
 const hillVia = (c) => c.flatMap((x) => x.lo === x.hi ? [x.hi] : [x.lo, x.hi]).map((p) => ({ lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5) }));
 
@@ -289,7 +321,7 @@ const AB_SHAPES = [
   [[0.3, 0.8], [0.7, -0.8]], [[0.3, -0.8], [0.7, 0.8]]       // slinger
 ];
 async function getABCandidates(start, end, t, onProgress, onPartial) {
-  const target = t.distanceKm * 1000, bike = t.sport !== 'run';
+  const target = t.distanceKm * 1000, bike = t.sport !== 'run'; planOpt = brOpts(t)[0];
   const kx = 111320 * Math.cos(start.lat * Math.PI / 180), ky = 110540;
   const ax = 0, ay = 0, bx = (end.lng - start.lng) * kx, by = (end.lat - start.lat) * ky, d = Math.hypot(bx, by);
   const ux = bx / d, uy = by / d, vx = -uy, vy = ux;      // langs en dwars op de lijn A→B
@@ -307,12 +339,20 @@ async function getABCandidates(start, end, t, onProgress, onPartial) {
     const key = stripKey(t), strips = await gravelStrips(gravelArea(start, end, tg.distanceKm), key).catch(() => []);
     if (enoughStrips(strips, key)) nGravel = key === 'road' ? 5 : 6;
   }
-  const gravelJob = () => nGravel ? gravelRoutes(start, end, tg, nGravel, (x) => { if (x) out.push(x); tick(); }) : null;
+  // Veel hoogtemeters: klimmen zoeken in hetzelfde gebied, los en samen met goede wegen of gravel
+  const hilly = t.hills === 'hilly' || t.type === 'hills', area = gravelArea(start, end, tg.distanceKm), mid = { lat: area.lat, lng: area.lng };
+  const hillP = hilly ? hillSpots(mid, tg.distanceKm * 1000, area).catch(() => []) : Promise.resolve([]);
+  const gravelJob = () => nGravel ? hillP.then((sp) => gravelRoutes(start, end, tg, nGravel, (x) => { if (x) out.push(x); tick(); }, hillStrips(sp))) : null;
+  const hillJob = () => hillP.then((sp) => {
+    const rel0 = (p) => ({ dx: (p.lng - mid.lng) * 111320 * Math.cos(mid.lat * Math.PI / 180), dy: (p.lat - mid.lat) * 110540 });
+    const sets = hillSets(hillCombos(sp, tg.distanceKm * 1000, { S: rel0(start), E: rel0(end) }), nGravel ? 2 : 3); total += sets.length;
+    return Promise.all(sets.map((x, k) => planOne(start, t.sport, target, 'h' + k, hillVia(x.c), undefined, end).then((r) => { r.hillFinder = true; out.push(r); }).catch(() => {}).then(tick)));
+  });
   tick();
   if (target <= direct.distance * 1.1) {
     // Niet (veel) verder dan direct: twee kleine varianten met een lichte boog
     total = 3 + nGravel;
-    const gj = gravelJob();
+    const gj = Promise.all([gravelJob(), hillJob()]);
     for (const side of [1, -1]) {
       try { const k = 0.18, p = [[0.5, side]]; out.push(await planOne(start, t.sport, target, 'ab' + side, p.map(([f, s]) => toLL(ux * d * f + vx * d * k * s, uy * d * f + vy * d * k * s)), undefined, end)); } catch {}
       tick();
@@ -345,7 +385,7 @@ async function getABCandidates(start, end, t, onProgress, onPartial) {
     } catch (e) { out.push({ error: e.message }); }
     tick();
   });
-  await Promise.all([...jobs, gravelJob()]);
+  await Promise.all([...jobs, gravelJob(), hillJob()]);
   const ok = out.filter((r) => !r.error);
   const close = ok.filter((r) => Math.abs(r.distance / target - 1) <= 0.2);
   return close.length >= 3 ? close : ok.sort((a, b) => Math.abs(a.distance / target - 1) - Math.abs(b.distance / target - 1)).slice(0, Math.max(3, close.length));
@@ -358,8 +398,39 @@ function partialCheck(out, target, tol, special, left, onPartial) {
   const good = out.filter((r) => !r.error && Math.abs(r.distance / target - 1) <= tol);
   if (good.length >= 4 && (!special || good.filter((r) => r.gravelFinder || r.hillFinder).length >= 2)) onPartial(good);
 }
+/* ---------- 4f. Intervalzoeker: eerst een goed stuk voor de blokken, dan het rondje eromheen ---------- */
+// Kijkt in alle rondjes van de eerste ronde naar lange stukken zonder scherpe bocht. De beste twee, op inloopafstand van de start,
+// krijgen een eigen rondje: inlopen, het hele blok achter elkaar, en via een omweg uitlopen tot de gevraagde lengte.
+function intervalLoops(start, t, routes) {
+  const need = intervalNeeds(t), target = t.distanceKm * 1000, S = [start.lng, start.lat], run = Enrichers.filter((f) => ['base', 'straightStretch'].includes(f.name)), found = [];
+  for (const r of routes) {
+    run.forEach((f) => f(r, t, {}));
+    for (const g of r.segments) {
+      const len = Math.min(g.to - g.from, need.block * 1.15); if (len < need.rep * 1.08) continue;
+      const from = g.from + (g.to - g.from - len) / 2, p = [0.02, 0.5, 0.98].map((f) => pointAt(r, from + len * f));
+      let a = haversine(S, p[0]) * 1.3, b = haversine(p[2], S) * 1.3;
+      if (Math.abs(b - need.warm) < Math.abs(a - need.warm)) { p.reverse(); [a, b] = [b, a]; }
+      if (a + len + b > target * 1.03) continue;
+      // Goed: het hele blok past, en je bent precies warm als je er aankomt
+      found.push({ p, a, b, len, mid: p[1], v: len / need.block - 0.6 * Math.max(0, need.warm - a) / (need.warm || 1) - 0.3 * Math.max(0, a - need.warm * 2) / target });
+    }
+  }
+  const out = [];
+  for (const x of found.sort((p, q) => q.v - p.v)) { if (out.every((y) => haversine(x.mid, y.mid) > 900)) out.push(x); if (out.length === 2) break; }
+  const kx = 111320 * Math.cos(start.lat * Math.PI / 180), ky = 110540;
+  return out.map((x) => (f = 1) => {                  // f = lengte bijsturen
+    const via = x.p.map((q) => ({ lat: +q[1].toFixed(5), lng: +q[0].toFixed(5) })), B = x.p[2], D = haversine(B, S), rest = (target * f - x.a - x.len) / 1.3;
+    if (rest > D * 1.15 + 200) {                      // nog kilometers over: een extra punt opzij van de terugweg
+      const bx = (B[0] - S[0]) * kx, by = (B[1] - S[1]) * ky, h = Math.sqrt(Math.max(0, (rest / 2) ** 2 - (D / 2) ** 2)), l = D || 1, mx = (x.mid[0] - S[0]) * kx, my = (x.mid[1] - S[1]) * ky;
+      const side = (mx * -by + my * bx) > 0 ? -1 : 1, cx = bx / 2 + side * -by / l * h, cy = by / 2 + side * bx / l * h;
+      via.push({ lat: +(start.lat + cy / ky).toFixed(5), lng: +(start.lng + cx / kx).toFixed(5) });
+    }
+    return via;
+  });
+}
+
 async function getCandidates(start, t, onProgress, onPartial) {
-  const target = t.distanceKm * 1000;
+  const target = t.distanceKm * 1000, opts = brOpts(t); planOpt = opts[0];
   // Gravel: eerst de echte gravelstroken in de buurt ophalen; daarlangs komen de meeste kandidaten
   let nGravel = 0;
   if (t.sport === 'gravel') {
@@ -369,27 +440,30 @@ async function getCandidates(start, t, onProgress, onPartial) {
   }
   const wantHills = t.hills === 'hilly' || t.type === 'hills';
   // Racefiets: vijf rondjes langs lange, rustige wegen. Het opzoeken daarvan loopt mee, zodat je er niet op hoeft te wachten.
-  const nRoad = t.sport === 'road' ? (wantHills ? 3 : 5) : 0;
-  const n = nGravel || nRoad ? 3 : t.sport === 'gravel' ? Math.max(8, prefs().candidates) : prefs().candidates;
+  const nRoad = t.sport === 'road' ? (wantHills ? 4 : 5) : 0;
+  // Heuvels gewenst: klimmen zoeken. Op de fiets gaan ze mee in de routes langs goede wegen of gravel, plus twee pure heuvelrondjes.
+  const hillP = wantHills ? hillSpots(start, target).catch(() => []) : Promise.resolve([]), nHill = !wantHills ? 0 : nGravel || nRoad ? 2 : 4;
+  const n = nGravel || nRoad ? 3 : t.sport === 'gravel' ? Math.max(8, prefs().candidates) : prefs().candidates + 1;
   const router = routerOf();
   const out = [];
-  const bike = t.sport !== 'run', main = router === 'auto' ? (bike ? 'brouter' : 'ors') : router;
-  const seeds = main === 'brouter' && bike ? windSeeds(n + 5) : null, seedOf = (i) => seeds ? seeds[i] : i + 1;
-  const nWind = !bike && planWind != null && target >= 3000 && n > 3 ? 2 : 0;          // hardlopen: twee rondjes gericht op de wind
-  let done = 0, total = n + (router === 'auto' ? 3 : 0) + (wantHills ? 4 : 0) + nGravel + nRoad;
+  const bike = t.sport !== 'run', main = router === 'auto' ? 'brouter' : router;
+  const seeds = main === 'brouter' ? windSeeds(n + 5) : null, seedOf = (i) => seeds ? seeds[i] : i + 1;
+  const nWind = !bike && main !== 'brouter' && planWind != null && target >= 3000 && n > 3 ? 2 : 0;          // hardlopen: twee rondjes gericht op de wind
+  const extra = router !== 'auto' ? [] : bike ? ['ors', 'gh'] : ['ors'];      // ter vergelijking een enkel rondje van de andere planners
+  let done = 0, total = n + extra.length + nHill + nGravel + nRoad;
   const tick = () => { onProgress(++done, total); partialCheck(out, target, 0.15, wantHills || nGravel, total - done, onPartial); };
   // Eén kandidaat: maximaal twee keer bijsturen op lengte (de routeplanner schiet er vaak naast).
-  const one = async (seed, delay, prefer) => {
+  const one = async (seed, delay, prefer, opt) => {
     await new Promise((r) => setTimeout(r, delay));
     try {
       const key = lenKey(start, t.sport, prefer || main, t.distanceKm);
-      let ask = target / lenFactor(key), r = await planOne(start, t.sport, ask, seed, null, prefer);
+      let ask = target / lenFactor(key), r = await planOne(start, t.sport, ask, seed, null, prefer, undefined, opt);
       if (r.src === (prefer || main)) Store.set(key, +(0.5 * lenFactor(key) + 0.5 * r.distance / ask).toFixed(3));
       for (let k = 0; k < 2; k++) {
         const ratio = r.distance / target;
         if (ratio >= 0.9 && ratio <= 1.1) break;
         ask = Math.max(500, ask / ratio);
-        try { const r2 = await planOne(start, t.sport, ask, seed, null, r.src); if (Math.abs(r2.distance / target - 1) < Math.abs(r.distance / target - 1)) r = r2; } catch { break; }
+        try { const r2 = await planOne(start, t.sport, ask, seed, null, r.src, undefined, opt); if (Math.abs(r2.distance / target - 1) < Math.abs(r.distance / target - 1)) r = r2; } catch { break; }
       }
       out.push(r);
     } catch (e) { out.push({ error: e.message }); }
@@ -420,34 +494,31 @@ async function getCandidates(start, t, onProgress, onPartial) {
     } catch (e) { out.push({ error: e.message }); }
     tick();
   };
-  const jobs = Array.from({ length: n - nWind }, (_, i) => one(seedOf(i), i * 350, main));
+  const jobs = Array.from({ length: n - nWind }, (_, i) => one(seedOf(i), i * 350, main, opts[i % opts.length]));
   for (let k = 0; k < nWind; k++) { const deg = planWind + [20, -40][k]; jobs.push(viaLoop('w' + (k + 1), windLoop(start, target, deg), (f) => windLoop(start, target * f, deg))); }
-  // Ter vergelijking een paar rondjes van de andere planners (alleen bij 'auto')
-  if (router === 'auto') {
-    const extra = bike ? ['ors', 'gh', 'ors'] : ['gh', 'gh', 'gh'];
-    jobs.push(...extra.map((pl, i) => one(100 + i + 1, 200 + i * 400, pl)));
-  }
-  if (nGravel) jobs.push(gravelRoutes(start, null, t, nGravel, (x) => { if (x) out.push(x); tick(); }));
+  jobs.push(...extra.map((pl, i) => one(100 + i + 1, 200 + i * 400, pl)));
+  const push = (x) => { if (x) out.push(x); tick(); };
+  if (nGravel) jobs.push(hillP.then((sp) => gravelRoutes(start, null, t, nGravel, push, hillStrips(sp))));
   if (nRoad) jobs.push(gravelStrips(gravelArea(start, null, t.distanceKm, 'road'), 'road').catch(() => []).then((list) => {
-    if (enoughStrips(list, 'road')) return gravelRoutes(start, null, t, nRoad, (x) => { if (x) out.push(x); tick(); });
+    if (enoughStrips(list, 'road')) return hillP.then((sp) => gravelRoutes(start, null, t, nRoad, push, hillStrips(sp)));
     total += 2 - nRoad;                              // geen wegen gevonden: dan twee gewone rondjes extra
     return Promise.all([one(seedOf(n + 3), 0, main), one(seedOf(n + 4), 350, main)]);
   }));
-  if (wantHills) jobs.push(hillSpots(start, target).then((spots) => {
-    // Vier rondjes die hooguit de helft van hun klimmen delen
-    const sets = [];
-    for (const x of hillCombos(spots, target)) {
-      if (sets.every((y) => x.c.filter((q) => y.c.includes(q)).length <= Math.min(x.c.length, y.c.length) / 2)) sets.push(x);
-      if (sets.length === 4) break;
-    }
-    total -= 4 - sets.length;
+  if (nHill) jobs.push(hillP.then((spots) => {
+    const sets = hillSets(hillCombos(spots, target), nHill);
+    total -= nHill - sets.length;
     // Te lang of te kort: de beste combinatie nemen die wél past en het meest op de eerste lijkt
     return Promise.all(sets.map((x, k) => viaLoop('h' + k, hillVia(x.c), (f) => {
       const alt = hillCombos(spots, target * f).slice(0, 60).map((y) => ({ y, v: y.s * (1 + y.c.filter((q) => x.c.includes(q)).length / x.c.length) })).sort((p, q) => q.v - p.v)[0];
       return alt && hillVia(alt.y.c);
     }, 'hillFinder')));
-  }).catch(() => { total -= 4; }));
+  }));
   await Promise.all(jobs);
+  if (t.type === 'interval') {
+    const loops = intervalLoops(start, t, out.filter((r) => !r.error));
+    total += loops.length;
+    await Promise.all(loops.map((mk, k) => viaLoop('i' + (k + 1), mk(), mk, 'intervalFinder')));
+  }
   const okFn = () => out.filter((r) => !r.error);
   const good = () => okFn().filter((r) => Math.abs(r.distance / target - 1) <= 0.15);
   // Te weinig rondjes die qua afstand kloppen? Nog drie extra proberen.

@@ -143,6 +143,8 @@ const STRIP = {
       'way(r.r)["surface"="asphalt"](if:length()>350)' + poly(g) + ';out ids;'
   }
 };
+// Waarde per meter. Een klim ('h') telt per hoogtemeter: 1 m omhoog is ongeveer 70 m goede weg waard.
+const stripW = (s, t) => s.k === 'h' ? s.gain * 70 / s.len : STRIP[stripKey(t)].w(s, t);
 const stripKey = (t) => t && t.sport === 'road' ? 'road' : 'gravel';
 async function osmStrips(g, key = 'gravel') {
   const mode = STRIP[key], poly = (x) => {
@@ -245,9 +247,27 @@ function mergeStrips(parts, maxLen = 5000) {
 
 // Alle stroken in de buurt; het resultaat blijft bewaard voor een volgende zoekactie op dezelfde plek.
 const stripMem = {}, stripErr = {};                    // per soort: { want, list, grid }, en waarom ophalen mislukte
-async function gravelStrips(g, key = 'gravel') {
-  const m = stripMem[key] && stripMem[key].want;
-  if (m && Math.abs(m.a - g.a) < 1500 && Math.abs(m.b - g.b) < 1500 && Math.abs(m.th - g.th) < 0.05 && haversine([m.lng, m.lat], [g.lng, g.lat]) < 300) return stripMem[key].list;
+const sameArea = (m, g) => m && Math.abs(m.a - g.a) < 1500 && Math.abs(m.b - g.b) < 1500 && Math.abs(m.th - g.th) < 0.05 && haversine([m.lng, m.lat], [g.lng, g.lat]) < 300;
+const stripWait = {};                                  // per soort: { want, p } van een verzoek dat nog loopt
+function gravelStrips(g, key = 'gravel') {
+  if (stripMem[key] && sameArea(stripMem[key].want, g)) return Promise.resolve(stripMem[key].list);
+  if (stripWait[key] && sameArea(stripWait[key].want, g)) return stripWait[key].p;
+  const w = { want: g }; stripWait[key] = w;
+  w.p = loadStrips(g, key).finally(() => { if (stripWait[key] === w) delete stripWait[key]; });
+  return w.p;
+}
+// Alvast ophalen zodra start en sport bekend zijn. Hapert de server, dan nog één keer na 15 seconden.
+let stripTimer = null;
+async function preStrips(again) {
+  const t = state.training; clearTimeout(stripTimer);
+  if (t.sport === 'run' || !state.start || (t.trip === 'ab' && !state.end)) return null;
+  const key = stripKey(t), ab = t.trip === 'ab', d = ab ? haversine([state.start.lng, state.start.lat], [state.end.lng, state.end.lat]) * 1.3 * 1.15 / 1000 : 0;
+  if (ab && key === 'road' && t.distanceKm < d) return null;                                    // geen omweg gewenst: niet nodig
+  const list = await gravelStrips(gravelArea(state.start, ab ? state.end : null, Math.max(t.distanceKm, d), key), key).catch(() => []);
+  if (!list.length && !again) stripTimer = setTimeout(() => preStrips(true), 15000);
+  return list.length;
+}
+async function loadStrips(g, key) {
   stripErr[key] = '';
   let parts = await osmStrips(g, key).catch((e) => {
     const m = [...new Set((e.errors || [e]).map((x) => x.name === 'AbortError' ? 'geen antwoord op tijd' : x.message))].join(', ');
@@ -292,11 +312,11 @@ function roadRing(pool, budget, dir, D) {
   for (let f = 0.7; f <= 1.35; f += 0.05) {
     const rr = budget / (2 * Math.PI) / 1.2 * f, cx = rr * Math.cos(dir), cy = rr * Math.sin(dir), sec = Array.from({ length: M }, () => []);
     for (const q of pool) {
-      const x = (q.A[0] + q.B[0]) / 2 - cx, y = (q.A[1] + q.B[1]) / 2 - cy, d = Math.hypot(x, y) || 1, L = Math.hypot(q.B[0] - q.A[0], q.B[1] - q.A[1]) || 1;
+      const x = (q.A[0] + q.B[0]) / 2 - cx, y = (q.A[1] + q.B[1]) / 2 - cy, d = Math.hypot(x, y) || 1, L = Math.hypot(q.B[0] - q.A[0], q.B[1] - q.A[1]) || 1, hill = q.s.k === 'h';
       const off = (d - rr) / (0.28 * rr); if (Math.abs(off) > 1.6) continue;
-      const along = ((q.B[0] - q.A[0]) * -y + (q.B[1] - q.A[1]) * x) / d / L; if (Math.abs(along) < 0.5) continue;
+      const along = ((q.B[0] - q.A[0]) * -y + (q.B[1] - q.A[1]) * x) / d / L; if (!hill && Math.abs(along) < 0.5) continue;
       const k = Math.floor((((Math.atan2(y, x) - a0) / (2 * Math.PI)) % 1 + 1) % 1 * M);
-      sec[k].push({ q, rev: along < 0, v: q.w * Math.exp(-off * off) * along * along });
+      sec[k].push(hill ? { q, rev: false, v: q.w * Math.exp(-off * off * 0.6) } : { q, rev: along < 0, v: q.w * Math.exp(-off * off) * along * along });     // een klim altijd omhoog
     }
     // Beste reeks: opbrengst van de wegen min de helft van de verbindingsstukken
     let row = [{ v: 0, L: 0, p: S, path: [] }];
@@ -329,14 +349,15 @@ function gravelTour(start, end, strips, budget, variant, taken, t) {
   const S = [0, 0], E = end ? xy([end.lng, end.lat]) : S, 
     // Voorkeursrichting: met wind rond de gewenste kant, anders goed verdeeld (gulden hoek)
     dir = planWind != null && !end ? (90 - planWind + SPREAD[variant % SPREAD.length]) * Math.PI / 180 : variant * 2.399;
+  const rides = rideCells(), cellAt = (x, y) => Math.round(y * 700) + ':' + Math.round(x * 420);     // liever wegen die je nog niet had
   const far = road || variant % 2, g = gravelArea(start, end, budget / 1000, key), side = variant % 4 < 2 ? 1 : -1;
   const lean1 = road && !end;                         // een racefietsrondje kiest zijn plek via de cirkel, niet via richting en afstand
-  let pool = strips.filter((s) => s.len >= mode.min && !s.a && !s.b && !s.bad && mode.w(s, t)).map((s) => {
+  let pool = strips.filter((s) => (s.k === 'h' || s.len >= mode.min) && !s.a && !s.b && !s.bad && stripW(s, t)).map((s) => {
     const A = xy(s.c[0]), B = xy(s.c[s.c.length - 1]), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
     const across = end ? areaXY(g, [start.lng + mx / kx, start.lat + my / ky])[1] / g.b : 0;
     const lean = end ? Math.max(-1, Math.min(1, across * side)) : Math.cos(Math.atan2(my, mx) - dir), out = Math.min(1, end ? Math.abs(across) : Math.hypot(mx, my) / g.a);
     return { s, A, B, cell: Math.floor(mx / 2000) + ':' + Math.floor(my / 2000),
-      w: mode.w(s, t) * s.len * (lean1 ? 1 : (1 + (far ? 0.8 : 0.4) * lean) * (far ? 0.4 + 1.6 * out : 1)) * (taken.has(s) ? 0.35 : 1) };
+      w: stripW(s, t) * s.len * (rides.size && rides.has(cellAt((s.c[0][0] + s.c[s.c.length - 1][0]) / 2, (s.c[0][1] + s.c[s.c.length - 1][1]) / 2)) ? 0.5 : 1) * (lean1 ? 1 : (1 + (far ? 0.8 : 0.4) * lean) * (far ? 0.4 + 1.6 * out : 1)) * (taken.has(s) ? 0.35 : 1) };
   }).filter((q) => D(S, q.A) + q.s.len + D(q.B, E) < budget);
   // Per vakje van 2 km alleen de beste stroken houden: scheelt rekenwerk en houdt de keuze gespreid
   const cells = new Map();
@@ -356,7 +377,7 @@ function gravelTour(start, end, strips, budget, variant, taken, t) {
         if (blocked.has(q) || tour.some((x) => x.q === q)) continue;
         for (let i = 0; i <= tour.length; i++) {
           const p = i ? outt(tour[i - 1]) : S, n = i < tour.length ? inn(tour[i]) : E, base = D(p, n);
-          for (const rev of [false, true]) {
+          for (const rev of q.s.k === 'h' ? [false] : [false, true]) {
             const extra = D(p, rev ? q.B : q.A) + D(rev ? q.A : q.B, n) - base;
             if (L + extra + q.s.len > budget * 1.04) continue;
             const sc = q.w / Math.max(Math.max(0, extra) + 0.3 * q.s.len + 200, share);
@@ -383,6 +404,7 @@ function gravelTour(start, end, strips, budget, variant, taken, t) {
   // Bij lange routes met veel stroken krijgen korte stroken er één, anders wordt het verzoek te groot.
   const via = [];
   for (const x of tour) {
+    if (x.q.s.k === 'h') { for (const p of x.q.s.c) via.push({ lat: p[1], lng: p[0] }); continue; }     // voet en top
     const c = x.rev ? x.q.s.c.slice().reverse() : x.q.s.c, L = x.q.s.len, inset = Math.min(60, L * 0.15);
     for (const want of road ? (L < 2500 ? [L / 2] : [L / 4, L * 3 / 4]) : tour.length > 24 && L < 1200 ? [L / 2] : [inset, L - inset]) {
       let acc = 0, i = 1; for (; i < c.length - 1; i++) { const d = haversine(c[i - 1], c[i]); if (acc + d >= want) break; acc += d; }
@@ -395,6 +417,7 @@ function gravelTour(start, end, strips, budget, variant, taken, t) {
 
 // Rijdt de route echt over deze strook? Zo niet, dan loopt hij dood of mag je er niet fietsen.
 function covers(r, s) {
+  if (s.k === 'h') return r.coords.some((c) => haversine(c, s.c[1]) < 200);
   const p = stripPoint(s, 0.5), dy = 0.001, dx = 0.0016;
   for (let i = 1; i < r.coords.length; i++) {
     const a = r.coords[i - 1], b = r.coords[i];
@@ -404,8 +427,9 @@ function covers(r, s) {
   return false;
 }
 // Gravelroutes plannen: stroken kiezen, onzekere stroken nakijken, echte route opvragen en de lengte zo nodig bijstellen
-async function gravelRoutes(start, end, t, count, onDone) {
-  const key = stripKey(t), mode = STRIP[key], mem = stripMem[key], target = t.distanceKm * 1000, list = mem ? mem.list : [], out = [];
+// 'climbs': klimmen (hillStrips) die meedoen als er veel hoogtemeters gewenst zijn
+async function gravelRoutes(start, end, t, count, onDone, climbs = []) {
+  const key = stripKey(t), mode = STRIP[key], mem = stripMem[key], target = t.distanceKm * 1000, list = (mem ? mem.list : []).concat(climbs), out = [];
   const prefer = routerOf() === 'ors' ? 'ors' : 'brouter';     // GraphHopper staat gratis maar vijf punten toe
   const planAll = () => {
     const taken = new Set();
@@ -414,7 +438,8 @@ async function gravelRoutes(start, end, t, count, onDone) {
   let tours = planAll();
   for (let n = 0; n < 2; n++) {
     if (!await checkStrips([...new Set(tours.flatMap((x) => x ? x.strips : []))])) break;
-    mem.grid = null; tours = planAll();
+    if (mem) mem.grid = null;
+    tours = planAll();
   }
   await Promise.all(tours.map(async (first, k) => {
     let best = null, bestS = -1, budget = target;
@@ -425,12 +450,13 @@ async function gravelRoutes(start, end, t, count, onDone) {
         const r = await planOne(start, t.sport, target, (key === 'road' ? 'f' : 'g') + (k + 1), tour.via, prefer, end);
         const done = tour.strips.filter((s) => covers(r, s)), off = Math.abs(r.distance / target - 1);
         tour.strips.forEach((s) => { if (!done.includes(s)) s.bad = true; });
-        r[key === 'road' ? 'roadFinder' : 'gravelFinder'] = done.length;
-        r.stripM = done.reduce((a, s) => a + s.len, 0);
+        const ways = done.filter((s) => s.k !== 'h');
+        r[key === 'road' ? 'roadFinder' : 'gravelFinder'] = ways.length; r.hillFinder = ways.length < done.length;
+        r.stripM = ways.reduce((a, s) => a + s.len, 0);
         const g = end ? gravelArea(start, end, t.distanceKm) : null;     // van A naar B: hoe ver opzij van de directe lijn
         r.farthest = Math.max(...r.coords.map((c) => g ? Math.abs(areaXY(g, c)[1]) : haversine(c, [start.lng, start.lat])));
         // Beste poging: goede lengte én veel strook
-        const sc = done.reduce((a, s) => a + mode.w(s, t) * s.len, 0) / target - 3 * Math.max(0, off - 0.05);
+        const sc = done.reduce((a, s) => a + stripW(s, t) * s.len, 0) / target - 3 * Math.max(0, off - 0.05);
         if (!best || sc > bestS) { best = r; bestS = sc; }
         if (off <= 0.08 && done.length >= tour.strips.length * 0.85) break;
         budget *= Math.max(0.6, Math.min(1.5, target / r.distance));

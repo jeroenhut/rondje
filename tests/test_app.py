@@ -103,9 +103,11 @@ def test_profiel_link(desktop):
 def test_zoveel_mogelijk_hoogtemeters_gebruikt_heuvelzoeker(desktop):
     open_app(desktop)
     desktop.locator('[data-key=hills] [data-v=hilly]').click()
+    # het neplandschap is overal even heuvelachtig, dus gewone rondjes kunnen ook winnen: kijk naar alle kandidaten
+    desktop.evaluate("() => { const o = scoreAndPick; window.__c = []; scoreAndPick = function (c, t) { window.__c = c; return o.apply(this, arguments); }; }")
     search(desktop, '20 km hardlopen duurloop')
-    info = desktop.evaluate("() => ({ heuvel: Rondje.state.routes.filter(r => r.hillFinder).length, bronnen: [...new Set(Rondje.state.routes.map(r => r.src))] })")
-    assert info['heuvel'] >= 1, info
+    info = desktop.evaluate("() => ({ heuvel: window.__c.filter(r => r.hillFinder).length, hm: Rondje.state.routes.map(r => Math.round(r.ascent)), alle: window.__c.map(r => Math.round(r.ascent)) })")
+    assert info['heuvel'] >= 3 and min(info['hm']) > 200, info
 
 
 def test_tijd_met_wind(desktop):

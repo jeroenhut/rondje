@@ -22,13 +22,15 @@ async function loadContext(cands, start) {
 
 // De windrichting moet bekend zijn vóór het plannen, zodat rondjes meteen de goede kant op gaan.
 // planWind = de kant (kompasgraden) waar het verste punt van het rondje moet liggen, of null als de wind er niet toe doet.
-let planWind = null;
+let planWind = null, planDark = false;                 // planDark: is het donker tijdens de training? (stuurt hardlooprondjes)
+// Donker op tijdstip x (seconden)? Onbekend = niet donker
+const isDark = (D, x) => { if (!D || !D.sunset || !D.sunset.length) return false; for (let i = 0; i < D.sunset.length; i++) if (x >= D.sunrise[i] && x <= D.sunset[i]) return false; return true; };
 async function setPlanWind(start) {
-  planWind = null;
+  planWind = null; planDark = false;
   const want = prefs().windStart;
-  if (want === 'any') return;
   const v = await Promise.race([weatherFor(start), new Promise((r) => setTimeout(() => r(null), 2500))]);
-  if (v && v.wind && v.wind.speed >= 10) planWind = want === 'tail' ? (v.wind.from + 180) % 360 : v.wind.from;
+  if (v && v.weather) { const s = v.weather.start / (v.weather.start > 1e11 ? 1000 : 1); planDark = isDark(v.weather.daily, s) || isDark(v.weather.daily, s + 1800); }
+  if (want !== 'any' && v && v.wind && v.wind.speed >= 10) planWind = want === 'tail' ? (v.wind.from + 180) % 360 : v.wind.from;
 }
 
 /* ---------- Stoplichten: alleen langs de gekozen routes, op de achtergrond ---------- */
@@ -84,8 +86,16 @@ function prefetch(delay = 400) {
   preTimer = setTimeout(() => {
     if (!state.start) return;
     const el = $('#prefetch');
-    el.textContent = 'Weer wordt alvast opgehaald…';
-    weatherFor(state.start).then((v) => { el.textContent = v ? 'Klaar: weer geladen.' : 'Weer nu niet bereikbaar.'; });
+    const run = state.training.sport === 'run', what = state.training.sport === 'gravel' ? 'gravelstroken' : 'rustige wegen';
+    let wx = null, st = null;                        // null = nog bezig
+    const show = () => {
+      if (run) { el.textContent = wx == null ? 'Weer wordt alvast opgehaald…' : wx ? 'Klaar: weer geladen.' : 'Weer nu niet bereikbaar.'; return; }
+      const ok = [wx && 'weer', st && what].filter(Boolean), busy = [wx == null && 'weer', st == null && what].filter(Boolean);
+      el.textContent = busy.length ? 'Alvast ophalen: ' + busy.join(' en ') + '…' : ok.length ? 'Klaar: ' + ok.join(' en ') + ' geladen.' : 'Weer en ' + what + ' nu niet bereikbaar.';
+    };
+    show();
+    weatherFor(state.start).then((v) => { wx = !!v; show(); });
+    if (!run) preStrips().then((n) => { st = n == null ? undefined : n > 0; if (st === undefined) st = false; show(); });
   }, delay);
 }
 

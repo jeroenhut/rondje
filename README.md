@@ -37,7 +37,7 @@ Je instellingen (drempeltempo, FTP, gewicht) blijven op je eigen apparaat. Er is
 
 ## Hoe het werkt
 
-1. **Rondjes maken.** Fietsrondjes komen vooral van [BRouter](https://brouter.de) (met aparte profielen voor racefiets en gravel), hardlooprondjes van [openrouteservice](https://openrouteservice.org) (HeiGIT); [GraphHopper](https://www.graphhopper.com) en de andere planner leveren extra rondjes en nemen het over als er één uitvalt. Ze plannen rondjes vanaf je startpunt, met hoogte, ondergrond, wegtype en afslagen. Wil je veel hoogtemeters, dan zoekt de **heuvelzoeker** met een hoogtekaart van de omgeving de heuvelachtigste plekken op en plant er rondjes langs.
+1. **Rondjes maken.** Alle rondjes komen vooral van [BRouter](https://brouter.de), per sport en karakter afgesteld (`BR_OPT` in `js/routes.js`). [openrouteservice](https://openrouteservice.org) (HeiGIT) en [GraphHopper](https://www.graphhopper.com) leveren een enkel rondje ter vergelijking en nemen het over als BRouter uitvalt.
 2. **Opschonen.** Korte heen-en-weertjes en mini-lusjes worden eruit geknipt; het hoogteprofiel wordt gladgestreken zodat ruis niet als klimmen telt.
 3. **Beoordelen.** Elk rondje krijgt scores: afstand, hoogtemeters, ondergrond, afslagen, woonwijken, groen, rust, wind (eerst tegenwind), rechte stukken voor intervallen, de grootste klim. Hoe zwaar elk punt telt, hangt af van je training en voorkeuren.
 4. **Kiezen.** De beste drie die genoeg van elkaar verschillen.
@@ -51,12 +51,13 @@ Meer uitleg staat op de [Over-pagina](https://jeroenhut.github.io/rondje/over.ht
 |---|---|---|
 | [OpenStreetMap](https://www.openstreetmap.org) | Kaartdata, wegen, ondergrond | – |
 | [openrouteservice](https://openrouteservice.org) (HeiGIT) | Rondjes, hoogte, wegkenmerken | ja, gratis |
-| [BRouter](https://brouter.de) | Hoofdplanner voor fietsrondjes (profielen racefiets en gravel) | – |
+| [BRouter](https://brouter.de) | Hoofdplanner voor racefiets, gravel en hardlopen | – |
 | [GraphHopper](https://www.graphhopper.com) | Extra rondjes en reserve-routeplanner | ja, gratis |
 | [CARTO](https://carto.com/basemaps) | Kaartstijl (terugval: OpenStreetMap) | ja, gratis |
 | [Open-Meteo](https://open-meteo.com) | Weer per uur; hoogtekaart voor de heuvelzoeker; optioneel hoogte (Copernicus) | – |
 | [MET Norway](https://api.met.no) | Reserve-weerbron | – |
 | [Photon](https://photon.komoot.io) (komoot) | Adressen zoeken | – |
+| [Mapterhorn](https://mapterhorn.com) | Maaiveldhoogtes, in Nederland uit het AHN (`js/hoogte.js`) | – |
 | [PDOK TOP10NL](https://www.pdok.nl) | Controle of stroken echt gravel zijn (gravelzoeker, `js/gravel.js`) | – |
 | [Overpass API](https://overpass-api.de) | Gravelstroken en rustige racefietswegen (`js/gravel.js`); stoplichten (optioneel, experimenteel) | – |
 | [Leaflet](https://leafletjs.com) | Kaart in de browser | – |
@@ -83,7 +84,9 @@ index.html        de app (alleen HTML)
 over.html         uitleg, bronnen, privacy
 css/app.css       alle stijlen
 js/basis.js       hulpfuncties, opslag, voorkeuren, training uit tekst/agenda
-js/routes.js      rondjes opvragen en opschonen
+js/hoogte.js      maaiveldhoogtes uit hoogtetegels
+js/routes.js      rondjes opvragen, afstellen en opschonen; klimmen en intervalstukken zoeken
+js/gravel.js      gravelstroken en racefietswegen zoeken en combineren
 js/data.js        weer, kleding, waarschuwingen, stoplichten, vooraf ophalen
 js/kenmerken.js   kenmerken per rondje (hoogte, ondergrond, wind, afslagen …)
 js/keuze.js       scores, kiezen, voor- en nadelen, trainingsplan

@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/app.css?v=202612290025">
+<link rel="stylesheet" href="css/app.css?v=202612290947">
 </head>
 <body>
 
@@ -208,6 +208,8 @@
               <button data-v="5" aria-pressed="false">5 (sneller)</button><button data-v="8" aria-pressed="false">8 (meer keus)</button>
             </div></div>
           <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="avoidRepeat"> Vermijd stukken die je twee keer doet</label>
+          <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="variety"> Liever andere wegen dan mijn vorige rondjes</label>
+          <p class="mute hint">Onthoudt alleen op dit apparaat welke rondjes je downloadt of deelt. Uitzetten wist dat geheugen.</p>
           <label class="adv-toggle" style="font-weight:400"><input type="checkbox" id="useSignals"> Stoplichten langs de gekozen routes tonen</label>
         </div>
       </section>
@@ -263,9 +265,9 @@
     <div class="pane" id="pane-src" role="tabpanel" aria-labelledby="tab-src" hidden>
       <div><label class="lbl" for="srcRouter">Routeplanner</label>
         <select id="srcRouter"><option value="auto">Automatisch (aanbevolen)</option><option value="brouter">Vooral BRouter</option><option value="ors">Vooral openrouteservice</option><option value="gh">Vooral GraphHopper</option></select>
-        <p class="mute hint">Automatisch: fietsrondjes via BRouter (profielen voor racefiets en gravel), hardlooprondjes via openrouteservice, met een paar rondjes van de andere planners om uit te kiezen. Valt een planner uit, dan neemt een andere het over.</p></div>
+        <p class="mute hint">Automatisch: alles via BRouter (eigen afstelling voor racefiets, gravel en hardlopen), met een enkel rondje van de andere planners om uit te kiezen. Valt een planner uit, dan neemt een andere het over.</p></div>
       <div><label class="lbl" for="srcElevation">Hoogtemeters</label>
-        <select id="srcElevation"><option value="ors">Routeplanner, gefilterd</option><option value="openmeteo">Open-Meteo (Copernicus)</option></select>
+        <select id="srcElevation"><option value="auto">Automatisch: echte maaiveldhoogte (Mapterhorn, AHN)</option><option value="planner">Routeplanner, gefilterd</option><option value="openmeteo">Open-Meteo (Copernicus)</option></select>
         <p class="mute hint">Beide worden gladgestreken; kleine schommelingen tellen niet als klimmen.</p></div>
       <div><label class="lbl" for="srcWeather">Weer</label>
         <select id="srcWeather"><option value="auto">Open-Meteo (reserve: MET Norway)</option><option value="metno">MET Norway eerst</option></select></div>
@@ -286,14 +288,15 @@
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/basis.js?v=202612290025"></script>
-<script src="js/routes.js?v=202612290025"></script>
-<script src="js/gravel.js?v=202612290025"></script>
-<script src="js/data.js?v=202612290025"></script>
-<script src="js/kenmerken.js?v=202612290025"></script>
-<script src="js/keuze.js?v=202612290025"></script>
-<script src="js/figuren.js?v=202612290025"></script>
-<script src="js/ui.js?v=202612290025"></script>
+<script src="js/basis.js?v=202612290947"></script>
+<script src="js/hoogte.js?v=202612290947"></script>
+<script src="js/routes.js?v=202612290947"></script>
+<script src="js/gravel.js?v=202612290947"></script>
+<script src="js/data.js?v=202612290947"></script>
+<script src="js/kenmerken.js?v=202612290947"></script>
+<script src="js/keuze.js?v=202612290947"></script>
+<script src="js/figuren.js?v=202612290947"></script>
+<script src="js/ui.js?v=202612290947"></script>
 
 </body>
 </html>

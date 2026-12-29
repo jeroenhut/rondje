@@ -5,6 +5,9 @@
 /* ---------- 6. Scorers ---------- */
 // Elke scorer geeft 0..1 en een gewicht dat van de training afhangt.
 const rel = (all, f, r) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v); return hi > lo ? (f(r) - lo) / (hi - lo) : 0.5; };
+// Groen en lawaai op één schaal (0–10). BRouter meet het per weg; van andere planners schatten we het uit het soort weg.
+const greenOf = (x) => x.src === 'brouter' && x.green != null ? x.green : Math.min(10, x.offroad * 7 + x.cycleway * 3);
+const noiseOf = (x) => x.src === 'brouter' && x.noise != null ? x.noise : Math.min(10, x.bigRoad * 15 + x.mainRoad * 4);
 const Scorers = [
   { name: 'afstand', weight: () => 5, score: (r, t) => Math.max(0, 1 - Math.abs(r.distance / (t.distanceKm * 1000) - 1) * 4) },
   { name: 'hoogte', weight: (t) => t.hills === 'any' ? (t.type === 'hills' ? 2 : 0) : t.hills === 'hilly' ? 5 : 2, score: (r, t, all) => {
@@ -21,6 +24,8 @@ const Scorers = [
     score: (r, t, all) => r.signals ? 1 - rel(all, (x) => (x.signals ? x.signals.length : 0) / (x.distance / 1000), r) : 0.5 },
   { name: 'recht stuk', weight: (t) => t.type === 'interval' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.stretch.len, r) },
   { name: 'doorrijden', weight: (t) => t.sport === 'road' ? (charOf(t) === 'fast' ? 3.5 : 2.5) : 0, score: (r, t, all) => rel(all, (x) => x.flow || 0, r) },
+  { name: 'intervalpast', weight: (t) => t.type === 'interval' ? 4 : 0, score: (r, t) => repsThatFit(r, t) },
+  { name: 'variatie', weight: (t) => 2, score: (r) => r.known == null ? 0.5 : 1 - r.known },
   { name: 'klim', weight: (t) => t.type === 'hills' ? 2.5 : 0, score: (r, t, all) => rel(all, (x) => x.climb ? x.climb.gain : 0, r) },
   { name: 'afslagen', weight: (t) => ({ fast: 3, scenic: 0.8, quiet: 1.2 }[charOf(t)]) * (t.sport === 'gravel' ? 0.3 : 1) + (t.sport === 'road' ? 0.5 : 0),
     score: (r, t, all) => 1 - rel(all, (x) => x.turnsPerKm, r) },
@@ -28,10 +33,10 @@ const Scorers = [
     score: (r) => 1 - Math.min(1, r.street * 2) },
   { name: 'doorgaand', weight: (t) => t.sport !== 'run' && charOf(t) === 'fast' ? 1.5 : 0,
     score: (r) => Math.min(1, (r.mainRoad + r.cycleway) / 0.8) },
-  { name: 'groen', weight: (t) => charOf(t) === 'scenic' ? 3 : 0.3,
-    score: (r, t, all) => r.green != null ? rel(all, (x) => x.green ?? 0, r) : rel(all, (x) => x.offroad + x.cycleway * 0.6 - x.street, r) },
+  { name: 'groen', weight: (t) => charOf(t) === 'scenic' ? 3 : t.sport === 'run' && charOf(t) !== 'fast' ? 1.5 : 0.3,
+    score: (r, t, all) => rel(all, greenOf, r) },
   { name: 'rust', weight: (t) => charOf(t) === 'quiet' ? 3 : 0.3,
-    score: (r, t, all) => r.noise != null ? 1 - rel(all, (x) => x.noise ?? 10, r) : rel(all, (x) => x.cycleway + x.offroad - x.bigRoad * 2, r) },
+    score: (r, t, all) => 1 - rel(all, noiseOf, r) },
   { name: 'wind', weight: (t) => prefs().windStart === 'any' ? 0 : (t.sport === 'run' ? 0.7 : (t.type === 'long' ? 1.5 : 1)),
     score: (r, t, all) => {
       if (!r.wind) return 0.5;
@@ -108,8 +113,11 @@ function advise(r, all, t, ctx) {
   if (r.street > 0.35) cons.push(Math.round(r.street * 100) + '% door woonstraten');
   else if (r.street < 0.1 && t.sport !== 'run') pros.push('Nauwelijks door woonwijken');
   if (t.sport !== 'run' && r.cycleway > 0.4) pros.push(Math.round(r.cycleway * 100) + '% over fietspaden');
-  if (r.green != null && r.green >= 7) pros.push('Veel groen onderweg');
-  if (r.noise != null && r.noise <= 3) pros.push('Rustig: weinig verkeerslawaai');
+  if (r.src === 'brouter' && r.green != null && r.green >= 5) pros.push(r.green >= 6.5 ? 'Veel groen of water onderweg' : 'Groene route');
+  if (r.src === 'brouter' && r.noise != null && r.noise <= 0.8) pros.push('Rustig: weinig verkeerslawaai');
+  if (planDark && t.sport === 'run' && r.offroad > 0.35) cons.push('Donker: veel paden zonder straatverlichting');
+  if (r.intervalFinder && repsThatFit(r, t) >= 1) pros.push('Rondje gelegd om een goed stuk voor je intervallen');
+  if (r.known != null) { if (r.known >= 0.6) cons.push('Vooral wegen van een eerder rondje'); else if (r.known <= 0.15) pros.push('Bijna allemaal andere wegen dan je vorige rondjes'); }
   // Hoogtemeters
   if (perKm <= avgPerKm * 0.8 || r.ascent < 15) (t.hills === 'hilly' ? cons : pros).push('Vlakste van de drie');
   else if (perKm >= avgPerKm * 1.2) (t.hills === 'flat' ? cons : pros).push('Meeste hoogtemeters (' + Math.round(r.ascent) + ' m)');
@@ -185,6 +193,24 @@ function segInfo(r, from, to, wind) {
 }
 const windWord = (hw) => hw > 4 ? 'tegenwind' : hw < -4 ? 'wind mee' : 'zijwind';
 
+// Wat heeft het intervalschema nodig, in meters? rep = één herhaling, block = alle herhalingen met herstel, warm = inlopen
+function intervalNeeds(t) {
+  const a = athlete(), run = t.sport === 'run', thr = a.thr || 300, ftp = a.ftp || 200, iv = Object.assign({}, DEFAULT_IV[t.sport]);
+  for (const [k, v] of Object.entries(t.intervals || {})) if (v != null && v !== '') iv[k] = v;
+  const fast = run ? (paceToSec(iv.target) || thr * 0.97) / 1000 : 3.6 / bikeSpeed(parseFloat(iv.target) || ftp, 0, 0, t.sport, a.kg);       // seconden per meter
+  const slow = run ? (paceToSec(iv.recovery) || thr * 1.3) / 1000 : 3.6 / bikeSpeed(parseFloat(iv.recovery) || ftp * 0.55, 0, 0, t.sport, a.kg);
+  const rep = iv.unit === 'km' ? iv.value * 1000 : iv.unit === 'm' ? +iv.value : iv.value * (iv.unit === 'sec' ? 1 : 60) / fast, rest = (iv.rest || 0) * 60 / slow;
+  return { rep, rest, reps: iv.reps, block: iv.reps * rep + Math.max(0, iv.reps - 1) * rest, warm: (iv.warm || 0) * 60 / slow };
+}
+// Welk deel van de herhalingen past na het inlopen op stukken zonder scherpe bocht (0..1)?
+function repsThatFit(r, t) {
+  const n = intervalNeeds(t); let cur = Math.min(n.warm, r.distance * 0.4), k = 0;
+  for (; k < n.reps; k++) {
+    const s = (r.segments || []).find((x) => x.to - Math.max(x.from, cur) >= n.rep); if (!s) break;
+    cur = Math.max(s.from, cur) + n.rep + n.rest; if (cur - n.rest > r.distance - 300) break;
+  }
+  return k / (n.reps || 1);
+}
 function buildPlan(r, t, ctx) {
   const a = athlete(), run = t.sport === 'run', wind = ctx && ctx.wind;
   const total = r.cum[r.cum.length - 1];
